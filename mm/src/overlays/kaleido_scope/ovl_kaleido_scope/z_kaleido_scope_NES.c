@@ -29,6 +29,9 @@
 #include "2s2h/Enhancements/Songs/Songs.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
+extern s32 SpiderHouseMap_IsActive(PlayState* play);
+extern void SpiderHouseMap_DrawPauseMap(PlayState* play);
+
 #pragma increment_block_number "n64-us:128"
 
 // Page Textures (Background of Page):
@@ -779,7 +782,7 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                 Gfx_SetupDL42_Opa(gfxCtx);
                 gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
                 MapDisp_DrawDungeonMap(play);
-            } else {
+            } else if (!SpiderHouseMap_IsActive(play)) {
                 KaleidoScope_DrawWorldMap(play);
             }
             GameInteractor_ExecuteAfterKaleidoDrawPage(pauseCtx, PAUSE_MAP);
@@ -885,6 +888,8 @@ void KaleidoScope_DrawPages(PlayState* play, GraphicsContext* gfxCtx) {
                     gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
 
                     MapDisp_DrawDungeonMap(play);
+                } else if (SpiderHouseMap_IsActive(play)) {
+                    SpiderHouseMap_DrawPauseMap(play);
                 } else {
                     Matrix_RotateYF(R_PAUSE_WORLD_MAP_YAW / 1000.0f, MTXMODE_NEW);
 

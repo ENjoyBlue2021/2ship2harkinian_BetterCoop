@@ -1261,6 +1261,11 @@ void BenMenu::AddEnhancements() {
         .CVar("gEnhancements.Dungeons.ShowStrayFairiesOnMap")
         .Options(CheckboxOptions().Tooltip(
             "Displays uncollected Stray Fairies as pink markers on the dungeon map, floor selector, and minimap."));
+    AddWidget(path, "Spider House Map & Skulltulas", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Dungeons.SpiderHouseMap")
+        .Options(CheckboxOptions().Tooltip(
+            "Adds a room map with uncollected Gold Skulltula markers to the HUD minimap and Pause Map screen "
+            "inside Swamp Spider House and Oceanside Spider House."));
 
     path.column = SECTION_COLUMN_3;
     AddWidget(path, "Saving", WIDGET_SEPARATOR_TEXT);
