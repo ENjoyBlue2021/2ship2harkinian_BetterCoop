@@ -32,6 +32,7 @@ typedef struct ObjComb {
     /* 0x1B6 */ s8 unk_1B6;
     /* 0x1B7 */ s8 unk_1B7;
     /* 0x1B8 */ s8 unk_1B8;
+    /* 0x1B9 */ s8 remoteBreakMode; // 2S2H [Co-op] 0=none, 1=drop, 2=instant break, 3=remote active
 } ObjComb; // size = 0x1BC
 
 #endif // Z_OBJ_COMB_H

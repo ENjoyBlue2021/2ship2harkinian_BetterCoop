@@ -48,6 +48,10 @@ void Anchor::SendPacket_UpdateTeamState(std::string targetTeamId) {
     }
     payload["eventInf"] = eventInfArr;
 
+    if (gPlayState != nullptr) {
+        Play_SaveCycleSceneFlags(gPlayState);
+    }
+
     json cycleSceneArr = json::array();
     for (int i = 0; i < ARRAY_COUNT(gSaveContext.cycleSceneFlags); i++) {
         cycleSceneArr.push_back({
@@ -206,8 +210,10 @@ void Anchor::HandlePacket_UpdateTeamState(nlohmann::json payload) {
                     gPlayState->actorCtx.sceneFlags.chest = gSaveContext.cycleSceneFlags[origScene].chest;
                     gPlayState->actorCtx.sceneFlags.switches[0] = gSaveContext.cycleSceneFlags[origScene].switch0;
                     gPlayState->actorCtx.sceneFlags.switches[1] = gSaveContext.cycleSceneFlags[origScene].switch1;
-                    gPlayState->actorCtx.sceneFlags.clearedRoom = gSaveContext.cycleSceneFlags[origScene].clearedRoom;
-                    gPlayState->actorCtx.sceneFlags.collectible[0] = gSaveContext.cycleSceneFlags[origScene].collectible;
+                    s16 collScene = (gPlayState->sceneId == SCENE_INISIE_R) ? gPlayState->sceneId : origScene;
+                    gPlayState->actorCtx.sceneFlags.clearedRoom = gSaveContext.cycleSceneFlags[collScene].clearedRoom;
+                    gPlayState->actorCtx.sceneFlags.collectible[0] = gSaveContext.cycleSceneFlags[collScene].collectible;
+                    ReconcileCurrentSceneFlagActors();
                 }
             }
         }

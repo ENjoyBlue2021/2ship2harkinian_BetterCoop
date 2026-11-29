@@ -171,6 +171,12 @@ void func_80BDB2B8(EnHiddenNuts* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
     s32 i;
 
+    if ((this->switchFlag > SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag)) {
+        this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_LOCK_ON_DISABLED;
+        func_80BDBA28(this, play);
+        return;
+    }
+
     Actor_PlaySfx(&this->actor, NA_SE_EN_NEMURI_SLEEP - SFX_FLAG);
 
     if (player->stateFlags2 & PLAYER_STATE2_USING_OCARINA) {
@@ -211,8 +217,14 @@ void func_80BDB2B8(EnHiddenNuts* this, PlayState* play) {
     if (!(this->actor.xzDistToPlayer > 120.0f)) {
         if ((play->msgCtx.ocarinaMode == OCARINA_MODE_EVENT) && (play->msgCtx.lastPlayedSong == OCARINA_SONG_SONATA)) {
             play->msgCtx.ocarinaMode = OCARINA_MODE_END;
+            if (this->switchFlag > SWITCH_FLAG_NONE) {
+                Flags_SetSwitch(play, this->switchFlag);
+            }
             func_80BDB788(this);
         } else if (AudioVoice_GetWord() == VOICE_WORD_ID_WAKE_UP) {
+            if (this->switchFlag > SWITCH_FLAG_NONE) {
+                Flags_SetSwitch(play, this->switchFlag);
+            }
             func_80BDB788(this);
         } else {
             Actor_OfferTalk(&this->actor, play, BREG(13) + 100.0f);
@@ -227,6 +239,13 @@ void func_80BDB580(EnHiddenNuts* this) {
 
 void func_80BDB59C(EnHiddenNuts* this, PlayState* play) {
     s32 i;
+
+    if ((this->switchFlag > SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag)) {
+        Message_CloseTextbox(play);
+        this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_LOCK_ON_DISABLED;
+        func_80BDBA28(this, play);
+        return;
+    }
 
     Actor_PlaySfx(&this->actor, NA_SE_EN_NEMURI_SLEEP - SFX_FLAG);
 

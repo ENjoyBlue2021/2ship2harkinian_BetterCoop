@@ -120,6 +120,13 @@ void EnSi_GiveToken(EnSi* this, PlayState* play) {
 }
 
 void EnSi_Wait(EnSi* this, PlayState* play) {
+    s32 chestFlag = ENSI_GET_CHEST_FLAG(&this->actor);
+
+    if ((chestFlag >= 0) && (chestFlag < 0x20) && Flags_GetTreasure(play, chestFlag)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     if (CHECK_FLAG_ALL(this->actor.flags, ACTOR_FLAG_HOOKSHOT_ATTACHED)) {
         this->actionFunc = EnSi_DraggedByHookshot;
     } else if (this->collider.base.ocFlags2 & OC2_HIT_PLAYER) {
@@ -131,6 +138,13 @@ void EnSi_Wait(EnSi* this, PlayState* play) {
 }
 
 void EnSi_DraggedByHookshot(EnSi* this, PlayState* play) {
+    s32 chestFlag = ENSI_GET_CHEST_FLAG(&this->actor);
+
+    if ((chestFlag >= 0) && (chestFlag < 0x20) && Flags_GetTreasure(play, chestFlag)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     if (!CHECK_FLAG_ALL(this->actor.flags, ACTOR_FLAG_HOOKSHOT_ATTACHED)) {
         EnSi_GiveToken(this, play);
         Actor_Kill(&this->actor);
@@ -139,8 +153,13 @@ void EnSi_DraggedByHookshot(EnSi* this, PlayState* play) {
 
 void EnSi_Init(Actor* thisx, PlayState* play) {
     EnSi* this = (EnSi*)thisx;
+    s32 chestFlag = ENSI_GET_CHEST_FLAG(&this->actor);
 
     Collider_InitSphere(play, &this->collider);
+    if ((chestFlag >= 0) && (chestFlag < 0x20) && Flags_GetTreasure(play, chestFlag)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
     Collider_SetSphere(play, &this->collider, &this->actor, &sSphereInit);
     CollisionCheck_SetInfo2(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
     Actor_SetScale(&this->actor, 0.25f);

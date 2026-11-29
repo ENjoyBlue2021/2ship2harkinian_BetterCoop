@@ -6,6 +6,7 @@
 
 #include "z_obj_comb.h"
 #include "objects/object_comb/object_comb.h"
+#include "overlays/actors/ovl_En_Sw/z_en_sw.h"
 #include "GameInteractor/GameInteractor.h"
 
 #define FLAGS 0x00000000
@@ -294,12 +295,27 @@ void func_8098D99C(ObjComb* this, PlayState* play) {
     Actor* temp_v0;
 
     if (func_8098CE40(this, play)) {
+        s32 targetFlag = OBJCOMB_GET_1F(&this->actor);
+        s32 cats[2] = { ACTORCAT_ENEMY, ACTORCAT_NPC };
+        for (s32 c = 0; c < 2; c++) {
+            Actor* existing = play->actorCtx.actorLists[cats[c]].first;
+            while (existing != NULL) {
+                if (existing->update != NULL && existing->id == ACTOR_EN_SW && ENSW_GET_3(existing) &&
+                    ENSW_GET_3FC(existing) == targetFlag) {
+                    return;
+                }
+                existing = existing->next;
+            }
+        }
+
         params = (OBJCOMB_GET_1F(&this->actor) << 2) | 0xFF01;
         temp_v0 = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_SW, this->actor.world.pos.x, this->actor.world.pos.y,
                               this->actor.world.pos.z, 0, this->actor.home.rot.y, 0, params);
 
         if (temp_v0 != NULL) {
-            temp_v0->parent = &this->actor;
+            if (this->remoteBreakMode != 3) {
+                temp_v0->parent = &this->actor;
+            }
             if (this->actionFunc == func_8098DC60) {
                 temp_v0->velocity.y = 8.0f;
                 temp_v0->speed = 2.0f;
@@ -318,7 +334,9 @@ void func_8098DA74(ObjComb* this, PlayState* play) {
 
     if (GameInteractor_Should(VB_BEEHIVE_SPAWN_ACTOR, true, this)) {
         if (temp_v0 == 0) {
-            func_8098D870(this, play);
+            if (this->remoteBreakMode != 3) {
+                func_8098D870(this, play);
+            }
         } else if (temp_v0 == 1) {
             func_8098D8C8(this, play);
         } else {
@@ -331,6 +349,8 @@ void ObjComb_Init(Actor* thisx, PlayState* play) {
     s32 pad;
     ObjComb* this = (ObjComb*)thisx;
     s32 sp2C = OBJCOMB_GET_8000(&this->actor) | OBJCOMB_GET_80(&this->actor);
+
+    this->remoteBreakMode = 0;
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
     Collider_InitJntSph(play, &this->collider);
@@ -516,6 +536,20 @@ void ObjComb_Update(Actor* thisx, PlayState* play) {
         if (this->unk_1B2 == 0) {
             func_8098DE58(this);
         }
+    }
+
+    if (this->remoteBreakMode == 1 && this->actionFunc == func_8098DC60) {
+        this->remoteBreakMode = 3;
+        this->unk_1A8 = 0xDAC;
+        this->unk_1AC = 0x36B0;
+        this->unk_1B2 = 0;
+        func_8098DE58(this);
+    } else if (this->remoteBreakMode == 2 && this->actionFunc == func_8098DC60) {
+        this->remoteBreakMode = 3;
+        func_8098CEAC(this, play);
+        func_8098DA74(this, play);
+        Actor_Kill(&this->actor);
+        return;
     }
 
     this->actionFunc(this, play);

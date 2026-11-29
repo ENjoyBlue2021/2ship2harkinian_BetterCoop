@@ -29,6 +29,63 @@ void Anchor::SendPacket_SetFlag(s16 sceneId, s16 flagType, s16 flag) {
 extern "C" {
 #include "variables.h"
 #include "functions.h"
+#include "overlays/actors/ovl_En_Si/z_en_si.h"
+#include "overlays/actors/ovl_En_Sw/z_en_sw.h"
+}
+
+void Anchor::ReconcileCurrentSceneFlagActors() {
+    if (gPlayState == nullptr) {
+        return;
+    }
+
+    // Remove live Gold Skulltula tokens whose treasure/chest flag is already set
+    Actor* itemAction = gPlayState->actorCtx.actorLists[ACTORCAT_ITEMACTION].first;
+    while (itemAction != nullptr) {
+        Actor* next = itemAction->next;
+        if (itemAction->update != nullptr) {
+            if (itemAction->id == ACTOR_EN_SI) {
+                s32 chestFlag = ENSI_GET_CHEST_FLAG(itemAction);
+                if (chestFlag >= 0 && chestFlag < 0x20 && Flags_GetTreasure(gPlayState, chestFlag)) {
+                    Actor_Kill(itemAction);
+                }
+            } else if (itemAction->id == ACTOR_EN_ELFORG) {
+                u16 fairyFlag = static_cast<u16>((itemAction->params & 0xFE00) >> 9);
+                if (Flags_GetCollectible(gPlayState, fairyFlag)) {
+                    Actor_Kill(itemAction);
+                }
+            }
+        }
+        itemAction = next;
+    }
+
+    // Remove live Gold Skulltulas (both wall/ceiling NPC and fallen ENEMY) whose chest flag is already set
+    s32 categories[2] = { ACTORCAT_ENEMY, ACTORCAT_NPC };
+    for (s32 cat : categories) {
+        Actor* sw = gPlayState->actorCtx.actorLists[cat].first;
+        while (sw != nullptr) {
+            Actor* next = sw->next;
+            if (sw->update != nullptr && sw->id == ACTOR_EN_SW && ENSW_GET_3(sw) != 0) {
+                s32 chestFlag = ENSW_GET_3FC(sw);
+                if (chestFlag >= 0 && chestFlag < 0x20 && Flags_GetTreasure(gPlayState, chestFlag)) {
+                    Actor_Kill(sw);
+                }
+            }
+            sw = next;
+        }
+    }
+
+    // Remove live freestanding collectibles (heart piece, small key, rupee) whose collectible flag is already set
+    Actor* misc = gPlayState->actorCtx.actorLists[ACTORCAT_MISC].first;
+    while (misc != nullptr) {
+        Actor* next = misc->next;
+        if (misc->update != nullptr && misc->id == ACTOR_EN_ITEM00) {
+            EnItem00* item00 = reinterpret_cast<EnItem00*>(misc);
+            if (item00->collectibleFlag >= 0 && Flags_GetCollectible(gPlayState, item00->collectibleFlag)) {
+                Actor_Kill(misc);
+            }
+        }
+        misc = next;
+    }
 }
 
 void Anchor::HandlePacket_SetFlag(nlohmann::json payload) {
@@ -77,6 +134,7 @@ void Anchor::HandlePacket_SetFlag(nlohmann::json payload) {
                 }
                 if (inCurrentScene) {
                     gPlayState->actorCtx.sceneFlags.chest |= bit;
+                    ReconcileCurrentSceneFlagActors();
                 }
                 break;
             case FLAG_CYCL_SCENE_SWITCH: {
@@ -114,32 +172,7 @@ void Anchor::HandlePacket_SetFlag(nlohmann::json payload) {
                 u32 wordIdx = (flag & ~0x1F) >> 5;
                 if (inCurrentScene && wordIdx < ARRAY_COUNT(gPlayState->actorCtx.sceneFlags.collectible)) {
                     gPlayState->actorCtx.sceneFlags.collectible[wordIdx] |= bit;
-
-                    // Remove any live freestanding collectible (heart piece, small key, rupee) or stray fairy
-                    // in the current scene matching this collectible flag so it cannot be picked up twice.
-                    Actor* actor = gPlayState->actorCtx.actorLists[ACTORCAT_MISC].first;
-                    while (actor != nullptr) {
-                        Actor* next = actor->next;
-                        if (actor->id == ACTOR_EN_ITEM00 && actor->update != nullptr) {
-                            EnItem00* item00 = reinterpret_cast<EnItem00*>(actor);
-                            if (item00->collectibleFlag == static_cast<s16>(flag)) {
-                                Actor_Kill(actor);
-                            }
-                        }
-                        actor = next;
-                    }
-
-                    Actor* fairy = gPlayState->actorCtx.actorLists[ACTORCAT_ITEMACTION].first;
-                    while (fairy != nullptr) {
-                        Actor* next = fairy->next;
-                        if (fairy->id == ACTOR_EN_ELFORG && fairy->update != nullptr) {
-                            u16 fairyFlag = static_cast<u16>((fairy->params & 0xFE00) >> 9);
-                            if (fairyFlag == flag) {
-                                Actor_Kill(fairy);
-                            }
-                        }
-                        fairy = next;
-                    }
+                    ReconcileCurrentSceneFlagActors();
                 }
                 break;
             }

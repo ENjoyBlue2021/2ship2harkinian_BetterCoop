@@ -147,6 +147,8 @@ void Anchor::ProcessIncomingPacket(nlohmann::json payload) {
         HandlePacket_TeleportTo(payload);
     else if (packetType == TORCH_LIT)
         HandlePacket_TorchLit(payload);
+    else if (packetType == BEEHIVE_SYNC)
+        HandlePacket_BeehiveSync(payload);
     else if (packetType == UNSET_FLAG)
         HandlePacket_UnsetFlag(payload);
     else if (packetType == UPDATE_CLIENT_STATE)
@@ -163,6 +165,7 @@ void Anchor::RegisterHooks() {
     COND_HOOK(OnSceneSpawnActors, isConnected, [&]() {
         ResetEnemySyncState();
         ResetTorchSyncState();
+        ResetPropSyncState();
         SendPacket_UpdateClientState();
         justReset = false;
         shouldRefreshActors = true;
@@ -197,7 +200,12 @@ void Anchor::RegisterHooks() {
 
     COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_SYOKUDAI, isConnected, [&](Actor* actor) { OnTorchActorUpdate(actor); });
 
-    COND_HOOK(OnActorKill, isConnected, [&](Actor* actor) { OnEnemyActorKill(actor); });
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_COMB, isConnected, [&](Actor* actor) { OnBeehiveActorUpdate(actor); });
+
+    COND_HOOK(OnActorKill, isConnected, [&](Actor* actor) {
+        OnEnemyActorKill(actor);
+        OnBeehiveActorKill(actor);
+    });
 
     COND_HOOK(OnPlayerSfx, isConnected, [&](u16 sfxId) { SendPacket_PlayerSfx(sfxId); });
 
