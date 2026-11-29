@@ -1,13 +1,30 @@
-[comment]: <> (Todo: Make Light Mode Image)
-[comment]: <> (Todo: Make Dark Mode Image)
+# 2 Ship 2 Harkinian — Better Co-op
 
-# 2 Ship 2 Harkinian
+A fork of [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian) (based on the Anchor co-op branch) focused on improved 2-player LAN co-op synchronization, bug fixes, and quality-of-life enhancements.
 
-## Discord
+## What's New in Better Co-op
 
-Official Discord: https://discord.com/invite/shipofharkinian
+### Co-op & Sync Improvements
+* **LAN Host / Join & Teleporting** — Streamlined LAN hosting/joining menu with bidirectional player teleporting and a **Heal Player** option.
+* **Host-Authoritative State & Progress Sync** — Syncs saves/loads, time & Moon Crash, songs, event/cycle scene flags, vanilla items, and dungeon items (including late-join sync).
+* **Player Visuals** — Overhead hearts & magic bars for co-op partners, plus synced sword trails and spin-attack charge effects.
+* **Enemy & Boss Fixes** — Syncs enemy states and respawns, and fixes co-op issues such as Snapper/Woodfall crashes, boss self-death, and enemy double-damage.
+* **World & Collectible Sync** — Syncs Stray Fairies, Gold Skulltulas (including late-joiners), Magic Beans, Torches, the Sleeping Deku Scrub, and Beehives.
 
-If you're having any trouble after reading through this `README`, feel free ask for help in the 2 Ship 2 Harkinian Support text channels. Please keep in mind that we do not condone piracy.
+### Enhancements
+* **Show Stray Fairies on Dungeon Map** — Marks uncollected Stray Fairies directly on dungeon maps.
+* **Spider House Map & Skulltulas** — Adds a room map with Gold Skulltula markers for both Spider Houses.
+* **Bow Crosshair** — Displays an aiming crosshair when aiming the bow.
+
+### Cheats
+* **Double Minigame Points** — Doubles points earned in minigames.
+* **Stop Timer** — Pauses active countdown/minigame timers and resumes seamlessly when disabled.
+
+---
+
+## Upstream 2 Ship 2 Harkinian
+
+For general 2 Ship 2 Harkinian information, see the official [2Ship2Harkinian repository](https://github.com/HarbourMasters/2Ship2Harkinian) and [Discord](https://discord.com/invite/shipofharkinian) (please do not report Better Co-op fork bugs to upstream support channels).
 
 # Quick Start
 
