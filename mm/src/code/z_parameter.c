@@ -8090,6 +8090,8 @@ void Interface_DrawTimers(PlayState* play) {
     static s16 sTimerDigitsWidth[] = {
         9, 9, 8, 9, 9, 8, 9, 9,
     };
+    static u8 sCheatTimerStopped = false;
+    static OSTime sCheatTimerLastOsTime = 0;
     InterfaceContext* interfaceCtx = &play->interfaceCtx;
     MessageContext* msgCtx = &play->msgCtx;
     Player* player = GET_PLAYER(play);
@@ -8123,6 +8125,30 @@ void Interface_DrawTimers(PlayState* play) {
                 }
             }
             sIsTimerPaused = false;
+        }
+
+        if (CVarGetInteger("gCheats.StopTimer", 0)) {
+            osTime = osGetTime();
+            if (sCheatTimerStopped && (osTime > sCheatTimerLastOsTime)) {
+                OSTime delta = osTime - sCheatTimerLastOsTime;
+                for (j = 0; j < TIMER_ID_MAX; j++) {
+                    if ((gSaveContext.timerStates[j] == TIMER_STATE_COUNTING) ||
+                        (gSaveContext.timerStates[j] == TIMER_STATE_POSTMAN_COUNTING)) {
+                        OSTime elapsed = (osTime > gSaveContext.timerStartOsTimes[j])
+                                             ? (osTime - gSaveContext.timerStartOsTimes[j])
+                                             : 0;
+                        if (gSaveContext.timerPausedOsTimes[j] + delta > elapsed) {
+                            gSaveContext.timerPausedOsTimes[j] = elapsed;
+                        } else {
+                            gSaveContext.timerPausedOsTimes[j] += delta;
+                        }
+                    }
+                }
+            }
+            sCheatTimerLastOsTime = osTime;
+            sCheatTimerStopped = true;
+        } else {
+            sCheatTimerStopped = false;
         }
 
         sTimerId = TIMER_ID_NONE;
@@ -8628,9 +8654,12 @@ void Interface_DrawTimers(PlayState* play) {
             }
         }
 
-    } else if (!sIsTimerPaused) {
-        sTimerPausedOsTime = osGetTime();
-        sIsTimerPaused = true;
+    } else {
+        if (!sIsTimerPaused) {
+            sTimerPausedOsTime = osGetTime();
+            sIsTimerPaused = true;
+        }
+        sCheatTimerStopped = false;
     }
 
     CLOSE_DISPS(play->state.gfxCtx);

@@ -1036,6 +1036,11 @@ void BenMenu::AddEnhancements() {
         .Options(CheckboxOptions().Tooltip(
             "Doubles points earned in point-based minigames (Swamp Boat Cruise, Shooting Galleries, "
             "Romani Target Practice, Fisherman's Jumping Game, Swordsman's School)."));
+    AddWidget(path, "Stop Timer", WIDGET_CVAR_CHECKBOX)
+        .CVar("gCheats.StopTimer")
+        .Options(CheckboxOptions().Tooltip(
+            "Freezes active countdown and minigame timers (e.g. Honey & Darling's Bombchu minigame). "
+            "Uncheck to resume the timer."));
     AddWidget(path, "Stop Time in Dungeons", WIDGET_CVAR_COMBOBOX)
         .CVar("gCheats.TempleTimeStop")
         .Options(
