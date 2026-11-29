@@ -93,6 +93,135 @@ static MapDataScene sMapDataScene = {
 };
 static s32 sSceneNumRooms = 0; // current scene's no. of rooms
 static s32 sNumChests = 0;     // MinimapChest count
+
+typedef enum {
+    STRAY_FAIRY_FLAG_CHEST,
+    STRAY_FAIRY_FLAG_SWITCH,
+    STRAY_FAIRY_FLAG_COLLECTIBLE,
+} StrayFairyFlagType;
+
+typedef struct {
+    s16 sceneId;
+    s8 room;
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 flagType;
+    u8 flag;
+} MapDataStrayFairy;
+
+static const MapDataStrayFairy sDungeonStrayFairies[] = {
+    // Woodfall Temple (15)
+    { SCENE_MITURIN,  0,   240, -1485,  -870, STRAY_FAIRY_FLAG_SWITCH,      0x2A },
+    { SCENE_MITURIN,  0,  -690, -1245, -1260, STRAY_FAIRY_FLAG_SWITCH,      0x2C },
+    { SCENE_MITURIN,  0,  -180, -1275, -1560, STRAY_FAIRY_FLAG_SWITCH,      0x2D },
+    { SCENE_MITURIN,  0,   240, -1245,  -870, STRAY_FAIRY_FLAG_SWITCH,      0x32 },
+    { SCENE_MITURIN,  1,     0, -1185,   450, STRAY_FAIRY_FLAG_CHEST,       0x17 },
+    { SCENE_MITURIN,  1,   630, -1485,   630, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1C },
+    { SCENE_MITURIN,  1,  -570, -1485,    45, STRAY_FAIRY_FLAG_SWITCH,      0x2E },
+    { SCENE_MITURIN,  1,  -240, -1185,  -630, STRAY_FAIRY_FLAG_SWITCH,      0x30 },
+    { SCENE_MITURIN,  2,   465, -1155,  1890, STRAY_FAIRY_FLAG_CHEST,       0x18 },
+    { SCENE_MITURIN,  2,     0, -1185,  1770, STRAY_FAIRY_FLAG_SWITCH,      0x2B },
+    { SCENE_MITURIN,  3, -1110, -1255,  -128, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1D },
+    { SCENE_MITURIN,  3, -1110, -1605,     0, STRAY_FAIRY_FLAG_SWITCH,      0x2F },
+    { SCENE_MITURIN,  3, -1410, -1300,  -630, STRAY_FAIRY_FLAG_SWITCH,      0x31 },
+    { SCENE_MITURIN,  5,   930, -1255,  -690, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1E },
+    { SCENE_MITURIN,  9, -1065,     0,   240, STRAY_FAIRY_FLAG_CHEST,       0x19 },
+    // Snowhead Temple (15)
+    { SCENE_HAKUGIN,  1,  -630,   120,  1245, STRAY_FAIRY_FLAG_CHEST,       0x19 },
+    { SCENE_HAKUGIN,  1, -1569,   120,   858, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1E },
+    { SCENE_HAKUGIN,  2,  1080,  -120,  -210, STRAY_FAIRY_FLAG_SWITCH,      0x2F },
+    { SCENE_HAKUGIN,  2,  1035,  -366,   465, STRAY_FAIRY_FLAG_SWITCH,      0x30 },
+    { SCENE_HAKUGIN,  3, -1168,   120,   -53, STRAY_FAIRY_FLAG_CHEST,       0x15 },
+    { SCENE_HAKUGIN,  4,   330,  -612,   330, STRAY_FAIRY_FLAG_CHEST,       0x14 },
+    { SCENE_HAKUGIN,  4,  -540,   780,  -540, STRAY_FAIRY_FLAG_CHEST,       0x17 },
+    { SCENE_HAKUGIN,  5, -1005,     0, -1455, STRAY_FAIRY_FLAG_CHEST,       0x18 },
+    { SCENE_HAKUGIN,  7,  -978,   720,  1300, STRAY_FAIRY_FLAG_CHEST,       0x16 },
+    { SCENE_HAKUGIN,  8,  -240,   960,  1110, STRAY_FAIRY_FLAG_SWITCH,      0x2C },
+    { SCENE_HAKUGIN,  9,  1080,   840,  -315, STRAY_FAIRY_FLAG_CHEST,       0x13 },
+    { SCENE_HAKUGIN,  9,   870,   360,  -150, STRAY_FAIRY_FLAG_SWITCH,      0x32 },
+    { SCENE_HAKUGIN, 10, -1440,  1380,   300, STRAY_FAIRY_FLAG_SWITCH,      0x2B },
+    { SCENE_HAKUGIN, 11, -1290,  1800,    30, STRAY_FAIRY_FLAG_SWITCH,      0x2D },
+    { SCENE_HAKUGIN, 11,  -945,  1800,  -240, STRAY_FAIRY_FLAG_SWITCH,      0x31 },
+    // Great Bay Temple (15)
+    { SCENE_SEA,      0,     0, -1290,     0, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1B },
+    { SCENE_SEA,      0,  -605,   105,     0, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1C },
+    { SCENE_SEA,      1,  1712,  -410,  1284, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1E },
+    { SCENE_SEA,      3,  2310,  -690,   -86, STRAY_FAIRY_FLAG_CHEST,       0x19 },
+    { SCENE_SEA,      4,  1665,  -930, -1005, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1D },
+    { SCENE_SEA,      8,     0,  -420,  2190, STRAY_FAIRY_FLAG_SWITCH,      0x30 },
+    { SCENE_SEA,      8,  -510,   450,  2220, STRAY_FAIRY_FLAG_SWITCH,      0x32 },
+    { SCENE_SEA,      9,  3255,  -147, -1530, STRAY_FAIRY_FLAG_CHEST,       0x14 },
+    { SCENE_SEA,      9,  3825,  -540,  -622, STRAY_FAIRY_FLAG_CHEST,       0x17 },
+    { SCENE_SEA,     10,  2445,  -330,   990, STRAY_FAIRY_FLAG_CHEST,       0x16 },
+    { SCENE_SEA,     10,  2670,  -810,   381, STRAY_FAIRY_FLAG_COLLECTIBLE, 0x1A },
+    { SCENE_SEA,     11,  -615, -1410,  1335, STRAY_FAIRY_FLAG_SWITCH,      0x2F },
+    { SCENE_SEA,     11,   108, -1040,  1885, STRAY_FAIRY_FLAG_SWITCH,      0x31 },
+    { SCENE_SEA,     12,     0,   630, -1500, STRAY_FAIRY_FLAG_CHEST,       0x15 },
+    { SCENE_SEA,     13,     0,  -330,  3060, STRAY_FAIRY_FLAG_CHEST,       0x18 },
+    // Stone Tower Temple (Normal) (15)
+    { SCENE_INISIE_N, 0,     0,   480,  -150, STRAY_FAIRY_FLAG_CHEST,       0x10 },
+    { SCENE_INISIE_N, 0,     0,  -280,  -315, STRAY_FAIRY_FLAG_CHEST,       0x12 },
+    { SCENE_INISIE_N, 0,     0,     0,  -255, STRAY_FAIRY_FLAG_CHEST,       0x16 },
+    { SCENE_INISIE_N, 1,     0,   120, -1665, STRAY_FAIRY_FLAG_CHEST,       0x0C },
+    { SCENE_INISIE_N, 1,  -165,     0, -1725, STRAY_FAIRY_FLAG_CHEST,       0x18 },
+    { SCENE_INISIE_N, 3,  1290,  -670,  -660, STRAY_FAIRY_FLAG_CHEST,       0x0E },
+    { SCENE_INISIE_N, 3,  1290,   150, -1560, STRAY_FAIRY_FLAG_CHEST,       0x13 },
+    { SCENE_INISIE_N, 3,  1290,  -540,  -660, STRAY_FAIRY_FLAG_CHEST,       0x17 },
+    { SCENE_INISIE_N, 4, -1590,  -930, -1455, STRAY_FAIRY_FLAG_CHEST,       0x11 },
+    { SCENE_INISIE_N, 4, -1635,  -900, -1350, STRAY_FAIRY_FLAG_CHEST,       0x15 },
+    { SCENE_INISIE_N, 7,  1980,   -20, -2430, STRAY_FAIRY_FLAG_CHEST,       0x0B },
+    { SCENE_INISIE_N, 7,  1380,   -20, -2520, STRAY_FAIRY_FLAG_CHEST,       0x0F },
+    { SCENE_INISIE_N, 8,     0,  -440, -2070, STRAY_FAIRY_FLAG_CHEST,       0x14 },
+    { SCENE_INISIE_N, 9,   960,   -20, -3420, STRAY_FAIRY_FLAG_CHEST,       0x0D },
+    { SCENE_INISIE_N, 9,   945,   -20, -3945, STRAY_FAIRY_FLAG_CHEST,       0x19 },
+    // Stone Tower Temple (Inverted) (15)
+    { SCENE_INISIE_R, 0,     0,  -480,  -150, STRAY_FAIRY_FLAG_CHEST,       0x10 },
+    { SCENE_INISIE_R, 0,     0,   280,  -315, STRAY_FAIRY_FLAG_CHEST,       0x12 },
+    { SCENE_INISIE_R, 0,     0,     0,  -255, STRAY_FAIRY_FLAG_CHEST,       0x16 },
+    { SCENE_INISIE_R, 1,     0,  -120, -1665, STRAY_FAIRY_FLAG_CHEST,       0x0C },
+    { SCENE_INISIE_R, 1,  -165,     0, -1725, STRAY_FAIRY_FLAG_CHEST,       0x18 },
+    { SCENE_INISIE_R, 3,  1290,   670,  -660, STRAY_FAIRY_FLAG_CHEST,       0x0E },
+    { SCENE_INISIE_R, 3,  1290,  -150, -1560, STRAY_FAIRY_FLAG_CHEST,       0x13 },
+    { SCENE_INISIE_R, 3,  1290,   540,  -660, STRAY_FAIRY_FLAG_CHEST,       0x17 },
+    { SCENE_INISIE_R, 4, -1590,   930, -1455, STRAY_FAIRY_FLAG_CHEST,       0x11 },
+    { SCENE_INISIE_R, 4, -1635,   900, -1350, STRAY_FAIRY_FLAG_CHEST,       0x15 },
+    { SCENE_INISIE_R, 7,  1380,    20, -2520, STRAY_FAIRY_FLAG_CHEST,       0x0F },
+    { SCENE_INISIE_R, 7,  1980,    20, -2430, STRAY_FAIRY_FLAG_CHEST,       0x0B },
+    { SCENE_INISIE_R, 8,     0,   440, -2070, STRAY_FAIRY_FLAG_CHEST,       0x14 },
+    { SCENE_INISIE_R, 9,   960,    20, -3420, STRAY_FAIRY_FLAG_CHEST,       0x0D },
+    { SCENE_INISIE_R, 9,   945,    20, -3945, STRAY_FAIRY_FLAG_CHEST,       0x19 },
+};
+
+static s32 MapDisp_IsStrayFairyCollected(PlayState* play, const MapDataStrayFairy* entry) {
+    if (Map_IsInBossScene(play)) {
+        CycleSceneFlags* flags = &gSaveContext.cycleSceneFlags[entry->sceneId];
+        switch (entry->flagType) {
+            case STRAY_FAIRY_FLAG_CHEST:
+                return (flags->chest & (1U << entry->flag)) != 0;
+            case STRAY_FAIRY_FLAG_SWITCH:
+                if (entry->flag < 0x20) {
+                    return (flags->switch0 & (1U << entry->flag)) != 0;
+                }
+                return (flags->switch1 & (1U << (entry->flag - 0x20))) != 0;
+            case STRAY_FAIRY_FLAG_COLLECTIBLE:
+                return (flags->collectible & (1U << entry->flag)) != 0;
+            default:
+                return false;
+        }
+    }
+
+    switch (entry->flagType) {
+        case STRAY_FAIRY_FLAG_CHEST:
+            return Flags_GetTreasure(play, entry->flag) != 0;
+        case STRAY_FAIRY_FLAG_SWITCH:
+            return Flags_GetSwitch(play, entry->flag) != 0;
+        case STRAY_FAIRY_FLAG_COLLECTIBLE:
+            return Flags_GetCollectible(play, entry->flag) != 0;
+        default:
+            return false;
+    }
+}
 static TransitionActorList sTransitionActorList = { 0, NULL };
 static Color_RGBA8 sMinimapActorCategoryColors[12] = {
     { 255, 255, 255, 255 }, { 255, 255, 255, 255 }, { 0, 255, 0, 255 },     { 255, 255, 255, 255 },
@@ -525,6 +654,122 @@ void MapDisp_Minimap_DrawActorIcon(PlayState* play, Actor* actor) {
     }
 }
 
+static void MapDisp_Minimap_DrawStrayFairies(PlayState* play) {
+    MapDataRoom* mapDataRoom;
+    s32 texOffsetX;
+    s32 texOffsetY;
+    s32 scale;
+    f32 scaleFrac;
+    u32 i;
+
+    if ((sMapDisp.mapDataScene == NULL) || (sMapDisp.curRoom < 0) || (sMapDisp.curRoom >= sSceneNumRooms)) {
+        return;
+    }
+
+    mapDataRoom = &sMapDisp.mapDataScene->rooms[sMapDisp.curRoom];
+    if (mapDataRoom->mapId == MAP_DATA_NO_MAP) {
+        return;
+    }
+
+    MapDisp_GetMapOffset(mapDataRoom, &texOffsetX, &texOffsetY);
+
+    scale = sMapDisp.mapDataScene->scale;
+    if (scale == 0) {
+        scale = 20;
+    } else if (scale == -1) {
+        s32 scaleTemp;
+
+        MapDisp_GetMapScale(mapDataRoom, &scaleTemp);
+        scale = scaleTemp;
+    }
+    scaleFrac = 1.0f / scale;
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL39_Overlay(play->state.gfxCtx);
+    gDPSetCombineMode(OVERLAY_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPLoadTextureBlock_4b(OVERLAY_DISP++, &sWhiteSquareTex, G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_WRAP,
+                           G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+
+    for (i = 0; i < ARRAY_COUNT(sDungeonStrayFairies); i++) {
+        const MapDataStrayFairy* entry = &sDungeonStrayFairies[i];
+        s32 posX;
+        s32 posY;
+
+        if ((entry->sceneId != play->sceneId) || (entry->room != sMapDisp.curRoom) ||
+            MapDisp_IsStrayFairyCollected(play, entry)) {
+            continue;
+        }
+
+        if (!MapDisp_IsDataRotated(play)) {
+            posX = (s32)((entry->x - mapDataRoom->centerX) * scaleFrac) + sMapDisp.minimapBaseX +
+                   sMapDisp.minimapCurX - sMapDisp.minimapBaseX + texOffsetX;
+            posY = (s32)((entry->z - mapDataRoom->centerZ) * scaleFrac) + sMapDisp.minimapBaseY +
+                   sMapDisp.minimapCurY - sMapDisp.minimapBaseY + texOffsetY;
+        } else {
+            posX = -(s32)((entry->x - mapDataRoom->centerX) * scaleFrac) + sMapDisp.minimapBaseX +
+                   sMapDisp.minimapCurX - sMapDisp.minimapBaseX + texOffsetX;
+            posY = -(s32)((entry->z - mapDataRoom->centerZ) * scaleFrac) + sMapDisp.minimapBaseY +
+                   sMapDisp.minimapCurY - sMapDisp.minimapBaseY + texOffsetY;
+        }
+
+        posX = Ship_MapModifyPosMirrorMode(posX, sMapDisp.minimapBaseX + sMapDisp.minimapCurX - sMapDisp.minimapBaseX +
+                                                     texOffsetX);
+
+        if ((posX > OTRGetRectDimensionFromLeftEdge(0)) && (posX < 0x3FF) && (posY > 0) && (posY < 0x3FF)) {
+            s16 outerW = 3;
+            s16 outerH = 3;
+            s16 innerW = 1;
+            s16 innerH = 1;
+            s16 outerPosX = posX;
+            s16 outerPosY = posY;
+            s16 innerPosX = posX;
+            s16 innerPosY = posY;
+            s16 dsdx = 512;
+            s16 dtdy = 512;
+
+            if (HudEditor_ShouldOverrideDraw()) {
+                s32 tmpX = posX;
+                s32 tmpY = posY;
+                HudEditor_ModifyDrawValuesFromBase(sMapDisp.minimapCurX, sMapDisp.minimapCurY, &tmpX, &tmpY, &outerW,
+                                                   &outerH, &dsdx, &dtdy);
+                outerPosX = (s16)tmpX;
+                outerPosY = (s16)tmpY;
+                outerW = MAX(outerW, 1);
+                outerH = MAX(outerH, 1);
+
+                tmpX = posX;
+                tmpY = posY;
+                HudEditor_ModifyDrawValuesFromBase(sMapDisp.minimapCurX, sMapDisp.minimapCurY, &tmpX, &tmpY, &innerW,
+                                                   &innerH, &dsdx, &dtdy);
+                innerPosX = (s16)tmpX;
+                innerPosY = (s16)tmpY;
+                innerW = MAX(innerW, 1);
+                innerH = MAX(innerH, 1);
+
+                gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 70, 220, play->interfaceCtx.minimapAlpha);
+                gSPWideTextureRectangle(OVERLAY_DISP++, (outerPosX - outerW) << 2, (outerPosY - outerH) << 2,
+                                        (outerPosX + outerW) << 2, (outerPosY + outerH) << 2, G_TX_RENDERTILE, 0, 0,
+                                        dsdx << 1, dtdy << 1);
+                gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 255, 255, play->interfaceCtx.minimapAlpha);
+                gSPWideTextureRectangle(OVERLAY_DISP++, (innerPosX - innerW) << 2, (innerPosY - innerH) << 2,
+                                        (innerPosX + innerW) << 2, (innerPosY + innerH) << 2, G_TX_RENDERTILE, 0, 0,
+                                        dsdx << 1, dtdy << 1);
+            } else {
+                gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 70, 220, play->interfaceCtx.minimapAlpha);
+                gSPTextureRectangle(OVERLAY_DISP++, (outerPosX - 3) << 2, (outerPosY - 3) << 2,
+                                    (outerPosX + 3) << 2, (outerPosY + 3) << 2, G_TX_RENDERTILE, 0, 0, 1 << 10,
+                                    1 << 10);
+                gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 255, 255, play->interfaceCtx.minimapAlpha);
+                gSPTextureRectangle(OVERLAY_DISP++, (innerPosX - 1) << 2, (innerPosY - 1) << 2,
+                                    (innerPosX + 1) << 2, (innerPosY + 1) << 2, G_TX_RENDERTILE, 0, 0, 1 << 10,
+                                    1 << 10);
+            }
+        }
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 void MapDisp_Minimap_DrawActors(PlayState* play) {
     ActorContext* actorCtx;
     s32 i;
@@ -552,6 +797,10 @@ void MapDisp_Minimap_DrawActors(PlayState* play) {
         }
 
         CLOSE_DISPS(play->state.gfxCtx);
+
+        if (CVarGetInteger("gEnhancements.Dungeons.ShowStrayFairiesOnMap", 0)) {
+            MapDisp_Minimap_DrawStrayFairies(play);
+        }
     }
 }
 
@@ -1551,6 +1800,34 @@ s32 MapDisp_ConvertBossSceneToDungeonScene(s32 sceneId) {
     }
 }
 
+static s32 MapDisp_StoreyHasUncollectedStrayFairy(PlayState* play, s32 storey) {
+    s32 targetSceneId = MapDisp_ConvertBossSceneToDungeonScene(play->sceneId);
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sDungeonStrayFairies); i++) {
+        const MapDataStrayFairy* entry = &sDungeonStrayFairies[i];
+        s32 room = entry->room;
+        MapDataRoom* mapDataRoom;
+
+        if ((entry->sceneId != targetSceneId) || (room < 0) || (room >= sSceneNumRooms) ||
+            MapDisp_IsStrayFairyCollected(play, entry)) {
+            continue;
+        }
+
+        mapDataRoom = &sMapDisp.mapDataScene->rooms[room];
+        if ((storey < sMapDisp.roomStoreyList[room]) ||
+            ((sMapDisp.roomStoreyList[room] + MAP_DATA_ROOM_GET_EXTRA_STOREYS(mapDataRoom)) < storey)) {
+            continue;
+        }
+
+        if (MapDisp_IsOnStorey(storey, (f32)entry->y)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // 2S2H [Port] Split u16 values into two u8 values for the custom palettes below
 #define SPLIT(val) (val >> 8) & 0xFF, val & 0xFF
 
@@ -1810,6 +2087,61 @@ void MapDisp_DrawChests(PlayState* play, s32 viewX, s32 viewY, s32 viewWidth, s3
     CLOSE_DISPS(play->state.gfxCtx);
 }
 
+static void MapDisp_DrawStrayFairies(PlayState* play, s32 viewX, s32 viewY, s32 viewWidth, s32 viewHeight,
+                                     f32 scaleFrac) {
+    s32 targetSceneId = MapDisp_ConvertBossSceneToDungeonScene(play->sceneId);
+    u32 i;
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    gDPPipeSync(POLY_OPA_DISP++);
+    gDPSetTextureLUT(POLY_OPA_DISP++, G_TT_NONE);
+    gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 255);
+    gDPPipeSync(POLY_OPA_DISP++);
+
+    gDPLoadTextureBlock_4b(POLY_OPA_DISP++, &sWhiteSquareTex, G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_WRAP,
+                           G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+
+    for (i = 0; i < ARRAY_COUNT(sDungeonStrayFairies); i++) {
+        const MapDataStrayFairy* entry = &sDungeonStrayFairies[i];
+        s32 room = entry->room;
+        MapDataRoom* mapDataRoom;
+        s32 texPosX;
+        s32 texPosY;
+
+        if ((entry->sceneId != targetSceneId) || (room < 0) || (room >= sSceneNumRooms) ||
+            MapDisp_IsStrayFairyCollected(play, entry)) {
+            continue;
+        }
+
+        mapDataRoom = &sMapDisp.mapDataScene->rooms[room];
+        if ((sMapDisp.pauseMapCurStorey < sMapDisp.roomStoreyList[room]) ||
+            ((sMapDisp.roomStoreyList[room] + MAP_DATA_ROOM_GET_EXTRA_STOREYS(mapDataRoom)) <
+             sMapDisp.pauseMapCurStorey)) {
+            continue;
+        }
+
+        if (!MapDisp_IsOnStorey((s32)sMapDisp.pauseMapCurStorey, (f32)entry->y)) {
+            continue;
+        }
+
+        texPosX = (s32)((((f32)entry->x - (f32)sMapDisp.sceneMidX) * scaleFrac) + ((viewWidth / 2) + viewX));
+        texPosY = (s32)((((f32)entry->z - (f32)sMapDisp.sceneMidZ) * scaleFrac) + ((viewHeight / 2) + viewY));
+        texPosX = Ship_MapModifyPosMirrorMode(texPosX, ((viewWidth / 2) + viewX));
+
+        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 70, 220, play->pauseCtx.alpha);
+        gSPTextureRectangle(POLY_OPA_DISP++, (texPosX - 3) << 2, (texPosY - 3) << 2, (texPosX + 3) << 2,
+                            (texPosY + 3) << 2, G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
+
+        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, play->pauseCtx.alpha);
+        gSPTextureRectangle(POLY_OPA_DISP++, (texPosX - 1) << 2, (texPosY - 1) << 2, (texPosX + 1) << 2,
+                            (texPosY + 1) << 2, G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 /**
  * @brief Draws the room exit points for the pause menu dungeon map
  *
@@ -2025,6 +2357,26 @@ void MapDisp_DrawDungeonFloorSelect(PlayState* play) {
         }
         gDPPipeSync(POLY_OPA_DISP++);
 
+        if (CVarGetInteger("gEnhancements.Dungeons.ShowStrayFairiesOnMap", 0)) {
+            gDPLoadTextureBlock_4b(POLY_OPA_DISP++, &sWhiteSquareTex, G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_WRAP,
+                                   G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+            for (storey = 0; storey < sMapDisp.numStoreys; storey++) {
+                if ((GET_DUNGEON_FLOOR_VISITED(
+                         Play_GetOriginalSceneId(MapDisp_ConvertBossSceneToDungeonScene(play->sceneId)), 4 - storey) ||
+                     CHECK_DUNGEON_ITEM_ALT(DUNGEON_MAP, dungeonSceneSharedIndex)) &&
+                    MapDisp_StoreyHasUncollectedStrayFairy(play, storey)) {
+                    s32 dotY = 125 - storey * 15 + 6;
+                    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 70, 220, pauseCtx->alpha);
+                    gSPTextureRectangle(POLY_OPA_DISP++, 74 << 2, dotY << 2, 78 << 2, (dotY + 4) << 2, G_TX_RENDERTILE,
+                                        0, 0, 1 << 10, 1 << 10);
+                    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, pauseCtx->alpha);
+                    gSPTextureRectangle(POLY_OPA_DISP++, 75 << 2, (dotY + 1) << 2, 77 << 2, (dotY + 3) << 2,
+                                        G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
+                }
+            }
+            gDPPipeSync(POLY_OPA_DISP++);
+        }
+
         // Draw currently selected storey
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 150, 150, 255, pauseCtx->alpha);
         gDPLoadTextureBlock(
@@ -2170,6 +2522,10 @@ void MapDisp_DrawDungeonMap(PlayState* play) {
 
     if (CHECK_DUNGEON_ITEM(DUNGEON_COMPASS, dungeonSceneSharedIndex)) {
         MapDisp_DrawChests(play, offsetX + 144, offsetY + 85, 120, 100, scaleFrac);
+    }
+
+    if (CVarGetInteger("gEnhancements.Dungeons.ShowStrayFairiesOnMap", 0)) {
+        MapDisp_DrawStrayFairies(play, offsetX + 144, offsetY + 85, 120, 100, scaleFrac);
     }
 }
 

@@ -1246,6 +1246,11 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Remove Explosive Limit", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Items.RemoveExplosiveLimit")
         .Options(CheckboxOptions().Tooltip("Removes the cap of 3 active explosives being deployed at once."));
+    AddWidget(path, "Dungeons", WIDGET_SEPARATOR_TEXT);
+    AddWidget(path, "Show Stray Fairies on Dungeon Map", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Dungeons.ShowStrayFairiesOnMap")
+        .Options(CheckboxOptions().Tooltip(
+            "Displays uncollected Stray Fairies as pink markers on the dungeon map, floor selector, and minimap."));
 
     path.column = SECTION_COLUMN_3;
     AddWidget(path, "Saving", WIDGET_SEPARATOR_TEXT);
