@@ -8,6 +8,7 @@
 #include "overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.h"
 #include "overlays/effects/ovl_Effect_Ss_Hahen/z_eff_ss_hahen.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
+#include <libultraship/bridge/consolevariablebridge.h>
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_LOCK_ON_DISABLED)
 
@@ -378,11 +379,11 @@ void EnSyatekiDekunuts_SetupDead(EnSyatekiDekunuts* this, PlayState* play) {
 
     if (SG_DEKU_GET_TYPE(&this->actor) == SG_DEKU_TYPE_BONUS) {
         EffectSsExtra_Spawn(play, &this->actor.world.pos, &sVelocity, &sAccel, 5, EXTRA_SCORE_INDEX_100);
-        syatekiMan->score += SG_POINTS_DEKU_BONUS;
+        syatekiMan->score += SG_POINTS_DEKU_BONUS * (CVarGetInteger("gCheats.DoubleMinigamePoints", 0) ? 2 : 1);
         syatekiMan->bonusDekuScrubHitCounter++;
     } else {
         EffectSsExtra_Spawn(play, &this->actor.world.pos, &sVelocity, &sAccel, 5, EXTRA_SCORE_INDEX_30);
-        syatekiMan->score += SG_POINTS_DEKU_NORMAL;
+        syatekiMan->score += SG_POINTS_DEKU_NORMAL * (CVarGetInteger("gCheats.DoubleMinigamePoints", 0) ? 2 : 1);
         syatekiMan->dekuScrubHitCounter++;
     }
 

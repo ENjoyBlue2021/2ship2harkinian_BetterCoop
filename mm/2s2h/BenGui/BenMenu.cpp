@@ -1031,6 +1031,11 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Climb Anywhere", WIDGET_CVAR_CHECKBOX)
         .CVar("gCheats.ClimbAnywhere")
         .Options(CheckboxOptions().Tooltip("Allows climbing on most walls regardless of vines."));
+    AddWidget(path, "Double Minigame Points", WIDGET_CVAR_CHECKBOX)
+        .CVar("gCheats.DoubleMinigamePoints")
+        .Options(CheckboxOptions().Tooltip(
+            "Doubles points earned in point-based minigames (Swamp Boat Cruise, Shooting Galleries, "
+            "Romani Target Practice, Fisherman's Jumping Game, Swordsman's School)."));
     AddWidget(path, "Stop Time in Dungeons", WIDGET_CVAR_COMBOBOX)
         .CVar("gCheats.TempleTimeStop")
         .Options(
@@ -1220,6 +1225,11 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Bow Reticle", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.BowReticle")
         .Options(CheckboxOptions().Tooltip("Gives the bow a reticle when you draw an arrow."));
+    AddWidget(path, "Bow Crosshair", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.BowCrosshair")
+        .Options(CheckboxOptions().Tooltip(
+            "Displays a 2D crosshair in the center of the screen while aiming the bow in first-person "
+            "(including the Swamp Boat Cruise and Shooting Galleries)."));
     AddWidget(path, "Mark Shooting Gallery Octoroks", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Minigames.MarkShootingGalleryOctoroks")
         .Options(CheckboxOptions().Tooltip("Places markers on the Town Shooting Gallery Octoroks, indicating whether "

@@ -9928,7 +9928,18 @@ void Interface_Update(PlayState* play) {
 
     // Update minigame
     if (gSaveContext.minigameStatus == MINIGAME_STATUS_ACTIVE) {
-        gSaveContext.minigameScore += interfaceCtx->minigamePoints;
+        s16 points = interfaceCtx->minigamePoints;
+        if ((points > 0) && CVarGetInteger("gCheats.DoubleMinigamePoints", 0)) {
+            points *= 2;
+        }
+        gSaveContext.minigameScore += points;
+        if (CVarGetInteger("gCheats.DoubleMinigamePoints", 0)) {
+            if ((play->sceneId == SCENE_DOUJOU) && (gSaveContext.minigameScore > 30)) {
+                gSaveContext.minigameScore = 30;
+            } else if ((play->sceneId == SCENE_SYATEKI_MIZU) && (gSaveContext.minigameScore > 50)) {
+                gSaveContext.minigameScore = 50;
+            }
+        }
         gSaveContext.minigameHiddenScore += interfaceCtx->minigameHiddenPoints;
         interfaceCtx->minigamePoints = 0;
         interfaceCtx->minigameHiddenPoints = 0;

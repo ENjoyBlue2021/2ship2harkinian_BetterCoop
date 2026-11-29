@@ -6,6 +6,7 @@
 
 #include "z_en_syateki_crow.h"
 #include "overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.h"
+#include <libultraship/bridge/consolevariablebridge.h>
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_LOCK_ON_DISABLED)
 
@@ -218,7 +219,7 @@ void EnSyatekiCrow_Fly(EnSyatekiCrow* this, PlayState* play) {
 void EnSyatekiCrow_SetupDead(EnSyatekiCrow* this) {
     EnSyatekiMan* syatekiMan = (EnSyatekiMan*)this->actor.parent;
 
-    syatekiMan->score += SG_POINTS_GUAY;
+    syatekiMan->score += SG_POINTS_GUAY * (CVarGetInteger("gCheats.DoubleMinigamePoints", 0) ? 2 : 1);
     this->isActive = false;
     this->actor.speed *= Math_CosS(this->actor.world.rot.x);
     this->actor.velocity.y = 0.0f;

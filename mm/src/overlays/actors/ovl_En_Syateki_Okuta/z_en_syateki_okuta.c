@@ -6,6 +6,7 @@
 
 #include "z_en_syateki_okuta.h"
 #include "overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.h"
+#include <libultraship/bridge/consolevariablebridge.h>
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_LOCK_ON_DISABLED)
 
@@ -429,9 +430,13 @@ void EnSyatekiOkuta_Update(Actor* thisx, PlayState* play) {
     if (EnSyatekiOkuta_CheckCollision(this, play)) {
         syatekiMan = (EnSyatekiMan*)this->actor.parent;
         if (this->type == SG_OCTO_TYPE_RED) {
+            s32 doublePoints = CVarGetInteger("gCheats.DoubleMinigamePoints", 0);
             Actor_PlaySfx(&this->actor, NA_SE_SY_TRE_BOX_APPEAR);
             play->interfaceCtx.minigamePoints++;
-            syatekiMan->score++;
+            syatekiMan->score += doublePoints ? 2 : 1;
+            if (doublePoints && (syatekiMan->score > 50)) {
+                syatekiMan->score = 50;
+            }
             syatekiMan->lastHitOctorokType = SG_OCTO_TYPE_RED;
         } else {
             Actor_PlaySfx(&this->actor, NA_SE_SY_ERROR);
