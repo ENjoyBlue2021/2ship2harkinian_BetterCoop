@@ -6,6 +6,7 @@
 
 #include "z_obj_ice_poly.h"
 #include "overlays/actors/ovl_Obj_Aqua/z_obj_aqua.h"
+#include "overlays/actors/ovl_Obj_Switch/z_obj_switch.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
@@ -176,6 +177,16 @@ void func_80931A38(ObjIcePoly* this, PlayState* play) {
     s32 pad3;
     f32 sp58;
 
+    if ((this->remoteMelt != 0) ||
+        ((this->actor.parent != NULL) && (this->actor.parent->id == ACTOR_OBJ_SWITCH) &&
+         Flags_GetSwitch(play, OBJ_SWITCH_GET_SWITCH_FLAG(this->actor.parent)))) {
+        this->remoteMelt = 1;
+        this->unk_14A = 40;
+        Actor_PlaySfx(&this->actor, NA_SE_EV_ICE_MELT);
+        this->actionFunc = func_80931EEC;
+        return;
+    }
+
     if (!(player->stateFlags2 & PLAYER_STATE2_4000) && (this->unk_14A != 0)) {
         this->unk_14A--;
     }
@@ -325,7 +336,9 @@ void func_80931EEC(ObjIcePoly* this, PlayState* play) {
     this->unk_148 -= 6;
 
     if (this->unk_14A == 0) {
-        CutsceneManager_Stop(this->actor.csId);
+        if (this->remoteMelt == 0) {
+            CutsceneManager_Stop(this->actor.csId);
+        }
         if (this->switchFlag != OBJICEPOLY_SWITCH_FLAG_NONE) {
             Flags_SetSwitch(play, this->switchFlag);
         }

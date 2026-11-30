@@ -354,7 +354,15 @@ void func_808A1090(DoorShutter* this, PlayState* play) {
             }
         }
     } else {
-        s32 doorDirection = func_808A0E28(this, play);
+        s32 doorDirection;
+
+        if ((this->unk_166 != 0) &&
+            ((this->doorType == DOORSHUTTER_TYPE_4) || (this->doorType == DOORSHUTTER_TYPE_BOSS_DOOR)) &&
+            Flags_GetSwitch(play, DOORSHUTTER_GET_SWITCH_FLAG(&this->slidingDoor.dyna.actor))) {
+            this->unk_166 = 0;
+        }
+
+        doorDirection = func_808A0E28(this, play);
 
         if (doorDirection != 0) {
             Player* player = GET_PLAYER(play);

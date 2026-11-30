@@ -21,6 +21,7 @@ void EnElforg_FreeFloatingFairyFountain(EnElforg* this, PlayState* play);
 void EnElforg_FreeFloating(EnElforg* this, PlayState* play);
 void EnElforg_SetupTrappedByEnemy(EnElforg* this, PlayState* play);
 void EnElforg_HiddenByCollider(EnElforg* this, PlayState* play);
+static s32 EnElforg_IsCollectFlagSet(EnElforg* this, PlayState* play);
 
 ActorProfile En_Elforg_Profile = {
     /**/ ACTOR_EN_ELFORG,
@@ -267,6 +268,12 @@ void func_80ACCBB8(EnElforg* this, PlayState* play) {
 }
 
 void EnElforg_TrappedByBubble(EnElforg* this, PlayState* play) {
+    if (Map_IsInDungeonOrBossScene(play) && STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CLOCK_TOWN &&
+        STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CHEST && EnElforg_IsCollectFlagSet(this, play)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     SkelAnime_Update(&this->skelAnime);
 
     if ((this->actor.parent == NULL) || (this->actor.parent->update == NULL)) {
@@ -571,6 +578,12 @@ Actor* EnElforg_GetHoldingEnemy(EnElforg* this, PlayState* play) {
 void EnElforg_TrappedByEnemy(EnElforg* this, PlayState* play) {
     f32 posTemp;
 
+    if (Map_IsInDungeonOrBossScene(play) && STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CLOCK_TOWN &&
+        STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CHEST && EnElforg_IsCollectFlagSet(this, play)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     if (this->enemy->update == NULL) {
         EnElforg_InitializeParams(this);
         this->actionFunc = EnElforg_FreeFloating;
@@ -596,7 +609,15 @@ void EnElforg_TrappedByEnemy(EnElforg* this, PlayState* play) {
 }
 
 void EnElforg_SetupTrappedByEnemy(EnElforg* this, PlayState* play) {
-    Actor* enemy = EnElforg_GetHoldingEnemy(this, play);
+    Actor* enemy;
+
+    if (Map_IsInDungeonOrBossScene(play) && STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CLOCK_TOWN &&
+        STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CHEST && EnElforg_IsCollectFlagSet(this, play)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
+    enemy = EnElforg_GetHoldingEnemy(this, play);
 
     if ((enemy != NULL) && (enemy->update != NULL)) {
         this->actionFunc = EnElforg_TrappedByEnemy;
@@ -605,6 +626,12 @@ void EnElforg_SetupTrappedByEnemy(EnElforg* this, PlayState* play) {
 }
 
 void EnElforg_HiddenByCollider(EnElforg* this, PlayState* play) {
+    if (Map_IsInDungeonOrBossScene(play) && STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CLOCK_TOWN &&
+        STRAY_FAIRY_TYPE(&this->actor) != STRAY_FAIRY_TYPE_CHEST && EnElforg_IsCollectFlagSet(this, play)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         EnElforg_InitializeParams(this);
         this->actionFunc = EnElforg_FreeFloating;

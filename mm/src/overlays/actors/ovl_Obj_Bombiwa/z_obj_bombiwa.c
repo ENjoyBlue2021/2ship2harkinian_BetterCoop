@@ -337,6 +337,17 @@ void func_80939EF4(ObjBombiwa* this, PlayState* play) {
     s32 params = OBJBOMBIWA_GET_100(&this->actor);
     ObjBombiwaStruct2* sp28 = &D_8093A998[params];
 
+    if (Flags_GetSwitch(play, OBJBOMBIWA_GET_SWITCH_FLAG(&this->actor))) {
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 80, NA_SE_EV_WALL_BROKEN);
+        if (params == OBJBOMBIWA_100_0) {
+            func_80939794(this, play);
+        } else {
+            func_80939994(play, &this->actor.world.pos);
+        }
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         this->unk_202 = 5;
     }

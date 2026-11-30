@@ -378,6 +378,14 @@ s32 func_80ABCC00(BgHakuginBombwall* this, PlayState* play) {
 void func_80ABCCE4(BgHakuginBombwall* this, PlayState* play) {
     BgHakuginBombwallStruct* ptr = &D_80ABCFC0[BGHAKUGIN_BOMBWALL_100(&this->dyna.actor)];
 
+    if (Flags_GetSwitch(play, BGHAKUGIN_BOMBWALL_SWITCH_FLAG(&this->dyna.actor))) {
+        ptr->unk_24(this, play);
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 60, NA_SE_EV_WALL_BROKEN);
+        DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (ptr->unk_20(this, play)) {
         this->dyna.actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         CutsceneManager_Queue(this->dyna.actor.csId);

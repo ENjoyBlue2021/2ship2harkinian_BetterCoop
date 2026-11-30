@@ -23,6 +23,7 @@ typedef struct ObjIcePoly {
     /* 0x14A */ s16 unk_14A;
     /* 0x14C */ ColliderCylinder colliders1[2];
     /* 0x1E4 */ ColliderCylinder colliders2[2];
+    /* 0x27C */ s8 remoteMelt;
 } ObjIcePoly; // size = 0x27C
 
 #endif // Z_OBJ_ICE_POLY_H

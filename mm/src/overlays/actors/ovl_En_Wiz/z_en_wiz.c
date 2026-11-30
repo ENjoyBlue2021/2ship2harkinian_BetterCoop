@@ -1320,6 +1320,11 @@ void EnWiz_Update(Actor* thisx, PlayState* play) {
     s32 i;
     s32 j;
 
+    if ((this->switchFlag > SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag) &&
+        (this->action != EN_WIZ_ACTION_DEAD) && (this->action != EN_WIZ_ACTION_BURST_INTO_FLAMES)) {
+        EnWiz_SetupDead(this);
+    }
+
     if (this->action != EN_WIZ_ACTION_APPEAR) {
         SkelAnime_Update(&this->skelAnime);
         SkelAnime_Update(&this->ghostSkelAnime);

@@ -19,6 +19,7 @@ typedef struct ObjBigicicle {
     /* 0x14A */ s16 unk_14A;
     /* 0x14C */ ColliderCylinder collider1;
     /* 0x198 */ ColliderCylinder collider2;
+    /* 0x1E4 */ s8 remoteBreak;
 } ObjBigicicle; // size = 0x1E4
 
 #endif // Z_OBJ_BIGICICLE_H

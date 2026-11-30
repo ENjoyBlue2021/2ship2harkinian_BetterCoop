@@ -400,6 +400,21 @@ void func_80932C98(EnFz* this, PlayState* play) {
         }
     }
 
+    if ((this->unk_BD8 == 0) && (this->actor.colChkInfo.health == 0)) {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_FREEZAD_DEAD);
+        if (this->actor.colChkInfo.damageEffect == 2) {
+            func_80933790(this);
+        } else {
+            Actor_PlaySfx(&this->actor, NA_SE_EV_ICE_BROKEN);
+            sp3C.x = this->actor.world.pos.x;
+            sp3C.y = this->actor.world.pos.y;
+            sp3C.z = this->actor.world.pos.z;
+            func_809328F4(this, play, &sp3C, 30, 10.0f);
+            func_809336C0(this, play);
+        }
+        return;
+    }
+
     if (this->unk_BCE != 0) {
         if (ENFZ_GET_8000(&this->actor) && (this->collider1.base.atFlags & AT_HIT)) {
             this->unk_BCD = 0;
@@ -440,6 +455,7 @@ void func_80932C98(EnFz* this, PlayState* play) {
                     break;
 
                 case 2:
+                    this->actor.colChkInfo.health = 0;
                     Actor_PlaySfx(&this->actor, NA_SE_EN_FREEZAD_DEAD);
                     func_80933790(this);
                     break;

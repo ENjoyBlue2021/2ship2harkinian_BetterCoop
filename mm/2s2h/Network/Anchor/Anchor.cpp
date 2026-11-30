@@ -149,6 +149,10 @@ void Anchor::ProcessIncomingPacket(nlohmann::json payload) {
         HandlePacket_TorchLit(payload);
     else if (packetType == BEEHIVE_SYNC)
         HandlePacket_BeehiveSync(payload);
+    else if (packetType == ICE_POLY_SYNC)
+        HandlePacket_IcePolySync(payload);
+    else if (packetType == BIGICICLE_SYNC)
+        HandlePacket_BigicicleSync(payload);
     else if (packetType == UNSET_FLAG)
         HandlePacket_UnsetFlag(payload);
     else if (packetType == UPDATE_CLIENT_STATE)
@@ -202,9 +206,15 @@ void Anchor::RegisterHooks() {
 
     COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_COMB, isConnected, [&](Actor* actor) { OnBeehiveActorUpdate(actor); });
 
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_ICE_POLY, isConnected, [&](Actor* actor) { OnIcePolyActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_BIGICICLE, isConnected, [&](Actor* actor) { OnBigicicleActorUpdate(actor); });
+
     COND_HOOK(OnActorKill, isConnected, [&](Actor* actor) {
         OnEnemyActorKill(actor);
         OnBeehiveActorKill(actor);
+        OnIcePolyActorKill(actor);
+        OnBigicicleActorKill(actor);
     });
 
     COND_HOOK(OnPlayerSfx, isConnected, [&](u16 sfxId) { SendPacket_PlayerSfx(sfxId); });

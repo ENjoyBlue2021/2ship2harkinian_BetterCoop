@@ -167,6 +167,14 @@ void BgKin2Bombwall_SetupWait(BgKin2Bombwall* this) {
 }
 
 void BgKin2Bombwall_Wait(BgKin2Bombwall* this, PlayState* play) {
+    if (Flags_GetSwitch(play, BG_KIN2_BOMBWALL_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        BgKin2Bombwall_SpawnEffects(this, play);
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 60, NA_SE_EV_WALL_BROKEN);
+        DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (BgKin2Bombwall_IsHitFromNearby(this, play)) {
         this->collider.base.acFlags &= ~AC_HIT;
         CutsceneManager_Queue(this->dyna.actor.csId);

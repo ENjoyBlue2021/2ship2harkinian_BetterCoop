@@ -177,6 +177,25 @@ void func_80AE8DE4(ObjBigicicle* this, PlayState* play) {
 }
 
 void func_80AE8FD4(ObjBigicicle* this, PlayState* play) {
+    if (this->remoteBreak != 0 || Flags_GetSwitch(play, OBJBIGICLE_GET_SWITCH_FLAG(&this->actor))) {
+        if (this->remoteBreak == 1) {
+            f32 temp_f0 = this->actor.scale.y * 2100.0f;
+
+            this->unk_149 = 2;
+            func_80AE8DE4(this, play);
+            this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
+            this->actor.shape.yOffset = 2100.0f;
+            this->actor.world.pos.y -= temp_f0;
+            this->collider1.dim.yShift += TRUNCF_BINANG(temp_f0);
+            this->collider2.dim.yShift += TRUNCF_BINANG(temp_f0);
+            this->actionFunc = func_80AE9258;
+        } else {
+            this->remoteBreak = 2;
+            func_80AE939C(this, play);
+        }
+        return;
+    }
+
     if ((this->collider1.base.acFlags & AC_HIT) ||
         ((this->collider2.base.acFlags & AC_HIT) && (this->collider2.elem.acHitElem->atDmgInfo.dmgFlags & 0x3820))) {
         if ((this->unk_148 == 0) || (this->unk_149 == 1)) {
@@ -216,6 +235,28 @@ void func_80AE9090(ObjBigicicle* this, PlayState* play) {
 }
 
 void func_80AE9180(ObjBigicicle* this, PlayState* play) {
+    if (this->remoteBreak != 0 || Flags_GetSwitch(play, OBJBIGICLE_GET_SWITCH_FLAG(&this->actor))) {
+        this->actor.shape.rot.x = 0x4000;
+        this->actor.shape.rot.z = 0;
+        CutsceneManager_Stop(this->actor.csId);
+        if (this->remoteBreak == 1) {
+            f32 temp_f0 = this->actor.scale.y * 2100.0f;
+
+            this->unk_149 = 2;
+            func_80AE8DE4(this, play);
+            this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
+            this->actor.shape.yOffset = 2100.0f;
+            this->actor.world.pos.y -= temp_f0;
+            this->collider1.dim.yShift += TRUNCF_BINANG(temp_f0);
+            this->collider2.dim.yShift += TRUNCF_BINANG(temp_f0);
+            this->actionFunc = func_80AE9258;
+        } else {
+            this->remoteBreak = 2;
+            func_80AE939C(this, play);
+        }
+        return;
+    }
+
     this->unk_14A--;
 
     if (this->unk_14A > 0) {
@@ -282,7 +323,9 @@ void func_80AE939C(ObjBigicicle* this, PlayState* play) {
     }
 
     SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 40, NA_SE_EV_GLASSBROKEN_IMPACT);
-    CutsceneManager_Stop(this->actor.csId);
+    if (this->remoteBreak == 0) {
+        CutsceneManager_Stop(this->actor.csId);
+    }
     Actor_Kill(&this->actor);
 }
 

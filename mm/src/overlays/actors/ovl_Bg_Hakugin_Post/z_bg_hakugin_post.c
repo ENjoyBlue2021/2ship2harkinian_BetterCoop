@@ -257,6 +257,11 @@ void func_80A9B3BC(BgHakuginPost* this, PlayState* play) {
         sp1C = false;
     }
 
+    if (sp20 && sp1C) {
+        Flags_UnsetSwitch(play, switchFlag1);
+        sp20 = false;
+    }
+
     if (!(sp20 | sp1C)) {
         Flags_SetSwitch(play, switchFlag1);
         this->unk_170 = true;
@@ -288,8 +293,13 @@ void func_80A9B46C(BgHakuginPost* this, PlayState* play) {
 
     if (!this->unk_170 && (sp28 == 1)) {
         Flags_UnsetSwitch(play, switchFlag2);
+        sp24 = false;
     } else if (!this->unk_174 && (sp24 == 1)) {
         Flags_UnsetSwitch(play, switchFlag1);
+        sp28 = false;
+    } else if ((sp28 == 1) && (sp24 == 1)) {
+        Flags_UnsetSwitch(play, switchFlag1);
+        sp28 = false;
     }
 
     this->unk_170 = sp28;
@@ -833,6 +843,14 @@ void func_80A9CE1C(BgHakuginPost* this, PlayState* play) {
     }
 
     for (i = 0; i < D_80A9E028.count; i++) {
+        if ((D_80A9E028.unk_0000[i].unk_34 == 1) && D_80A9D880[D_80A9E028.unk_0000[i].unk_00].unk_04 &&
+            Flags_GetSwitch(play, D_80A9E028.unk_0000[i].switchFlag)) {
+            D_80A9E028.unk_0000[i].unk_20 = 20.0f;
+            D_80A9E028.unk_0000[i].unk_28 = 0;
+            D_80A9E028.unk_0000[i].unk_34 = 2;
+            Audio_PlaySfx_2(NA_SE_EV_SLIDE_DOOR_OPEN);
+        }
+
         collider = D_80A9E028.unk_0000[i].collider;
         if ((collider != NULL) && (collider->base.acFlags & AC_HIT) && (D_80A9E028.unk_0000[i].unk_34 == 1)) {
             temp_f2 = this->unk_16C;

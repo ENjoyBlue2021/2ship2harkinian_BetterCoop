@@ -293,6 +293,18 @@ void func_80BD4F18(BgIkanaBombwall* this) {
 }
 
 void func_80BD4F2C(BgIkanaBombwall* this, PlayState* play) {
+    if (Flags_GetSwitch(play, BGIKANABOMBWALL_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        if (!BGIKANABOMBWALL_GET_100(&this->dyna.actor)) {
+            func_80BD4720(this, play);
+            DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        } else {
+            func_80BD4A14(this, play);
+        }
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 60, NA_SE_EV_WALL_BROKEN);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (func_80BD4E44(this)) {
         func_80BD4FF8(this);
     } else {
@@ -305,6 +317,18 @@ void func_80BD4F88(BgIkanaBombwall* this) {
 }
 
 void func_80BD4F9C(BgIkanaBombwall* this, PlayState* play) {
+    if (Flags_GetSwitch(play, BGIKANABOMBWALL_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        if (!BGIKANABOMBWALL_GET_100(&this->dyna.actor)) {
+            func_80BD4720(this, play);
+            DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        } else {
+            func_80BD4A14(this, play);
+        }
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 60, NA_SE_EV_WALL_BROKEN);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (func_80BD4EAC(this)) {
         func_80BD4FF8(this);
     } else {

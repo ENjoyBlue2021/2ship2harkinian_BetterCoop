@@ -159,6 +159,14 @@ void func_80C0A378(BgAstrBombwall* this) {
 }
 
 void func_80C0A38C(BgAstrBombwall* this, PlayState* play) {
+    if (Flags_GetSwitch(play, BGASTRBOMBWALL_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        func_80C0A120(this, play);
+        Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_WALL_BROKEN);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         this->collider.base.acFlags &= ~AC_HIT;
         Flags_SetSwitch(play, BGASTRBOMBWALL_GET_SWITCH_FLAG(&this->dyna.actor));

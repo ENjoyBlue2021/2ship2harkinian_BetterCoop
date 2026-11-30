@@ -124,6 +124,11 @@ void EnElfbub_Pop(EnElfbub* this, PlayState* play) {
 void EnElfbub_Idle(EnElfbub* this, PlayState* play) {
     s32 pad;
 
+    if (Flags_GetSwitch(play, ENELFBUB_GET_SWITCH_FLAG(&this->actor))) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     this->zRot += this->zRotDelta;
     this->actor.world.pos.y += Math_SinS(this->oscillationAngle);
     this->oscillationAngle += 0x200;

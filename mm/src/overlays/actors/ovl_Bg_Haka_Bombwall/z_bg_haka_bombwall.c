@@ -178,6 +178,14 @@ void func_80BD6260(BgHakaBombwall* this) {
 }
 
 void func_80BD6274(BgHakaBombwall* this, PlayState* play) {
+    if (Flags_GetSwitch(play, BGHAKABOMBWALL_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        func_80BD5E6C(this, play);
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 0x3C, NA_SE_EV_WALL_BROKEN);
+        DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (func_80BD5E00(this)) {
         BgHakaBombwall_SetupPlayCutscene(this);
     } else {

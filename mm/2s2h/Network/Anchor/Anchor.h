@@ -116,6 +116,8 @@ class Anchor : public Network {
     void HandlePacket_TeleportTo(nlohmann::json payload);
     void HandlePacket_TorchLit(nlohmann::json payload);
     void HandlePacket_BeehiveSync(nlohmann::json payload);
+    void HandlePacket_IcePolySync(nlohmann::json payload);
+    void HandlePacket_BigicicleSync(nlohmann::json payload);
     void HandlePacket_UnsetFlag(nlohmann::json payload);
     void HandlePacket_UpdateClientState(nlohmann::json payload);
     void HandlePacket_UpdateDungeonItems(nlohmann::json payload);
@@ -157,6 +159,8 @@ class Anchor : public Network {
     inline static const std::string TELEPORT_TO = "TELEPORT_TO";
     inline static const std::string TORCH_LIT = "TORCH_LIT";
     inline static const std::string BEEHIVE_SYNC = "BEEHIVE_SYNC";
+    inline static const std::string ICE_POLY_SYNC = "ICE_POLY_SYNC";
+    inline static const std::string BIGICICLE_SYNC = "BIGICICLE_SYNC";
     inline static const std::string UNSET_FLAG = "UNSET_FLAG";
     inline static const std::string UPDATE_CLIENT_STATE = "UPDATE_CLIENT_STATE";
     inline static const std::string UPDATE_DUNGEON_ITEMS = "UPDATE_DUNGEON_ITEMS";
@@ -194,6 +198,10 @@ class Anchor : public Network {
     void ResetPropSyncState();
     void OnBeehiveActorUpdate(Actor* actor);
     void OnBeehiveActorKill(Actor* actor);
+    void OnIcePolyActorUpdate(Actor* actor);
+    void OnIcePolyActorKill(Actor* actor);
+    void OnBigicicleActorUpdate(Actor* actor);
+    void OnBigicicleActorKill(Actor* actor);
     void ReconcileCurrentSceneFlagActors();
 
     void SendPacket_ClearTeamState(std::string teamId);
@@ -219,6 +227,8 @@ class Anchor : public Network {
     void SendPacket_TeleportTo(u32 clientId);
     void SendPacket_TorchLit(Actor* actor);
     void SendPacket_BeehiveSync(Actor* actor, s8 mode);
+    void SendPacket_IcePolySync(Actor* actor);
+    void SendPacket_BigicicleSync(Actor* actor, s8 mode);
     void SendPacket_UnsetFlag(s16 sceneId, s16 flagType, s16 flag);
     void SendPacket_UpdateClientState();
     void SendPacket_UpdateDungeonItems(u16 mapIndex);

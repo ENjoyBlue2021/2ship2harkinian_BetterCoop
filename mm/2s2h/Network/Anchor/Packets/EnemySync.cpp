@@ -62,6 +62,8 @@ static std::map<std::string, Actor*> sKeyToActor;
 static std::map<const Actor*, std::string> sActorToKey;
 static std::set<std::string> sSuppressSendDamageForKey;
 static s16 sLastEnemySyncSceneId = SCENE_MAX;
+static s8 sLastEnemySyncRoomNum = -1;
+static u32 sRoomChangeFrame = 0;
 static u32 sEnemyUpdateTickCounter = 0;
 
 // Dummy collider and element used to stimulate an enemy's AC collider when lethal damage arrives remotely
@@ -91,6 +93,20 @@ static void EnsureDummyAtCollider(PlayState* play) {
 
 static bool IsBossActor(const Actor* a) {
     return a->category == ACTORCAT_BOSS;
+}
+
+static bool IsMinibossActorId(s16 actorId) {
+    switch (actorId) {
+        case ACTOR_EN_WIZ:
+        case ACTOR_EN_BIGPAMET:
+        case ACTOR_EN_DEATH:
+        case ACTOR_EN_JSO2:
+        case ACTOR_BOSS_04:
+        case ACTOR_EN_KNIGHT:
+            return true;
+        default:
+            return false;
+    }
 }
 
 static bool IsSyncableEnemy(const Actor* actor) {
@@ -303,6 +319,8 @@ void Anchor::ResetEnemySyncState() {
     sKeyToActor.clear();
     sActorToKey.clear();
     sSuppressSendDamageForKey.clear();
+    sLastEnemySyncRoomNum = -1;
+    sRoomChangeFrame = 0;
     sEnemyUpdateTickCounter = 0;
 }
 
@@ -365,6 +383,18 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
             auto deadIt = sSyncedEnemies.find(key);
             if (deadIt != sSyncedEnemies.end()) {
                 deadIt->second.dead = false;
+                deadIt->second.zeroHealthFrames = 0;
+            }
+        } else if (!IsBossActor(actor) && actor->id != ACTOR_EN_WIZ) {
+            auto deadIt = sSyncedEnemies.find(key);
+            if (deadIt != sSyncedEnemies.end() && deadIt->second.dead) {
+                deadIt->second.zeroHealthFrames++;
+                if (deadIt->second.zeroHealthFrames == 1) {
+                    StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 10);
+                } else if (deadIt->second.zeroHealthFrames > 35) {
+                    Actor_Kill(actor);
+                    return;
+                }
             }
         }
         // On Host: update enemy AI distance/yaw toward the nearest co-op player for next frame
@@ -403,6 +433,20 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
         return;
     }
 
+    // If enemy has 0 health from Host and hasn't finished dying, clean it up even if Host stopped broadcasting
+    if (actor->id != ACTOR_EN_WIZ && synced.everAlive && tracker.everAlive && actor->colChkInfo.health == 0 &&
+        synced.health == 0) {
+        synced.zeroHealthFrames++;
+        if (synced.zeroHealthFrames == 1) {
+            StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 10);
+        } else if (synced.zeroHealthFrames > 35) {
+            Actor_Kill(actor);
+            return;
+        }
+    } else {
+        synced.zeroHealthFrames = 0;
+    }
+
     // Only sync if host sent an update recently (within ~45 frames)
     if ((gPlayState->gameplayFrames - synced.lastUpdatedFrame) > 45) {
         return;
@@ -434,24 +478,13 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
         actor->colChkInfo.health = synced.health;
         tracker.lastHealth = synced.health;
     }
-
-    // If enemy has 0 health from Host for more than 25 frames and hasn't finished dying, clean it up
-    if (synced.everAlive && tracker.everAlive && actor->colChkInfo.health == 0 && synced.health == 0) {
-        synced.zeroHealthFrames++;
-        if (synced.zeroHealthFrames == 1) {
-            StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 10);
-        } else if (synced.zeroHealthFrames > 35) {
-            Actor_Kill(actor);
-        }
-    } else {
-        synced.zeroHealthFrames = 0;
-    }
 }
 
 void Anchor::OnEnemyActorKill(Actor* actor) {
     bool everAlive = false;
     auto trackerIt = sLocalEnemyTrackers.find(actor);
-    if (trackerIt != sLocalEnemyTrackers.end()) {
+    bool wasTrackedEnemy = (trackerIt != sLocalEnemyTrackers.end());
+    if (wasTrackedEnemy) {
         everAlive = trackerIt->second.everAlive;
         sLocalEnemyTrackers.erase(trackerIt);
     }
@@ -466,8 +499,8 @@ void Anchor::OnEnemyActorKill(Actor* actor) {
         sActorToKey.erase(a2k);
     }
 
-    if (!isConnected || !IsSaveLoaded() || gPlayState == nullptr || !IsSyncableEnemy(actor) || IsBossActor(actor) ||
-        !everAlive || actor->colChkInfo.health != 0) {
+    if (!isConnected || !IsSaveLoaded() || gPlayState == nullptr || (!IsSyncableEnemy(actor) && !wasTrackedEnemy) ||
+        IsBossActor(actor) || !everAlive || actor->colChkInfo.health != 0) {
         return;
     }
 
@@ -487,6 +520,11 @@ void Anchor::TickEnemySync() {
     if (gPlayState->sceneId != sLastEnemySyncSceneId) {
         sLastEnemySyncSceneId = gPlayState->sceneId;
         ResetEnemySyncState();
+    }
+
+    if (gPlayState->roomCtx.curRoom.num != sLastEnemySyncRoomNum) {
+        sLastEnemySyncRoomNum = gPlayState->roomCtx.curRoom.num;
+        sRoomChangeFrame = gPlayState->gameplayFrames;
     }
 
     if (!IsHost()) {
@@ -612,8 +650,9 @@ void Anchor::HandlePacket_EnemyUpdate(nlohmann::json payload) {
                 if (match != nullptr) {
                     sKeyToActor[key] = match;
                     sActorToKey[match] = key;
-                } else if (e.value("np", false) && e.value("c", -1) == ACTORCAT_ENEMY && state.listIndex >= 0 &&
-                           key.rfind("L:", 0) == 0 &&
+                } else if (gPlayState->roomCtx.status == 0 && (gPlayState->gameplayFrames - sRoomChangeFrame) >= 20 &&
+                           !IsMinibossActorId(state.actorId) && e.value("np", false) &&
+                           e.value("c", -1) == ACTORCAT_ENEMY && state.listIndex >= 0 && key.rfind("L:", 0) == 0 &&
                            (state.lastSpawnAttemptFrame == 0 ||
                             (gPlayState->gameplayFrames - state.lastSpawnAttemptFrame) >= 30)) {
                     state.lastSpawnAttemptFrame = gPlayState->gameplayFrames;
