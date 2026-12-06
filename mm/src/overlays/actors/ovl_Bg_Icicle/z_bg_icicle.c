@@ -104,6 +104,7 @@ void BgIcicle_Break(BgIcicle* this, PlayState* play, f32 arg2) {
     s32 i;
 
     SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 30, NA_SE_EV_ICE_BROKEN);
+    this->syncState = 2;
 
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 10; j++) {
@@ -127,6 +128,7 @@ void BgIcicle_DoNothing(BgIcicle* this, PlayState* play) {
 void BgIcicle_Wait(BgIcicle* this, PlayState* play) {
     if (this->dyna.actor.xzDistToPlayer < 60.0f) {
         this->shiverTimer = 10;
+        this->syncState = 1;
         this->actionFunc = BgIcicle_Shiver;
     }
 }
@@ -189,6 +191,8 @@ void BgIcicle_Fall(BgIcicle* this, PlayState* play) {
 
 void BgIcicle_Regrow(BgIcicle* this, PlayState* play) {
     if (Math_StepToF(&this->dyna.actor.world.pos.y, this->dyna.actor.home.pos.y, 1.0f)) {
+        this->syncState = 0;
+        this->remoteBreak = 0;
         this->actionFunc = BgIcicle_Wait;
         this->dyna.actor.velocity.y = 0.0f;
     }
@@ -229,6 +233,22 @@ void BgIcicle_UpdateAttacked(BgIcicle* this, PlayState* play) {
 void BgIcicle_Update(Actor* thisx, PlayState* play) {
     s32 pad;
     BgIcicle* this = (BgIcicle*)thisx;
+
+    if ((this->remoteBreak == 1) && (this->actionFunc == BgIcicle_Wait)) {
+        this->shiverTimer = 10;
+        this->syncState = 1;
+        this->actionFunc = BgIcicle_Shiver;
+    } else if ((this->remoteBreak == 2) && (this->actionFunc != BgIcicle_Regrow)) {
+        BgIcicle_Break(this, play, 40.0f);
+        if (this->dyna.actor.params == ICICLE_STALACTITE_REGROW) {
+            this->dyna.actor.world.pos.y = this->dyna.actor.home.pos.y + 120.0f;
+            DynaPoly_EnableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+            this->actionFunc = BgIcicle_Regrow;
+            return;
+        }
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
 
     BgIcicle_UpdateAttacked(this, play);
     this->actionFunc(this, play);

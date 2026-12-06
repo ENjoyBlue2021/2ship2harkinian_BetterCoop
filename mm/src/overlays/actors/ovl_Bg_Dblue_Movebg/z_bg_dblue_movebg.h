@@ -53,6 +53,7 @@ typedef struct BgDblueMovebg {
     /* 0x2F8 */ Actor* unk_2F8[2];
     /* 0x300 */ u8 unk_300[2][8];
     /* 0x310 */ UNK_TYPE1 unk310[0x60];
+    s8 remotePushDir;
 } BgDblueMovebg; // size = 0x370
 
 #endif // Z_BG_DBLUE_MOVEBG_H

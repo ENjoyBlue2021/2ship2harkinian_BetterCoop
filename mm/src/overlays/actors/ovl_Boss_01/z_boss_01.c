@@ -2362,6 +2362,12 @@ void Boss01_Update(Actor* thisx, PlayState* play2) {
         return;
     }
 
+    if ((this->actionFunc != Boss01_DeathCutscene) && ((s8)this->actor.colChkInfo.health <= 0)) {
+        Boss01_SetupDeathCutscene(this, play);
+        Actor_PlaySfx(&this->actor, NA_SE_EN_MIBOSS_DEAD_OLD);
+        Enemy_StartFinishingBlow(play, &this->actor);
+    }
+
     Math_Vec3f_Copy(&sOdolwaDamageSfxPos, &this->actor.projectedPos);
 
     play->envCtx.lightSetting = 0;

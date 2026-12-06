@@ -102,7 +102,28 @@ static bool IsMinibossActorId(s16 actorId) {
         case ACTOR_EN_DEATH:
         case ACTOR_EN_JSO2:
         case ACTOR_BOSS_04:
+        case ACTOR_BOSS_05:
+        case ACTOR_EN_BIGSLIME:
+        case ACTOR_EN_MINISLIME:
+        case ACTOR_EN_PAMETFROG:
+        case ACTOR_EN_TANRON2:
+        case ACTOR_EN_DINOFOS:
+        case ACTOR_EN_MINIDEATH:
         case ACTOR_EN_KNIGHT:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static bool IsFreeMovingBossActorId(s16 actorId) {
+    switch (actorId) {
+        case ACTOR_BOSS_01:
+        case ACTOR_BOSS_02:
+        case ACTOR_BOSS_03:
+        case ACTOR_BOSS_04:
+        case ACTOR_BOSS_HAKUGIN:
+        case ACTOR_EN_TANRON2:
             return true;
         default:
             return false;
@@ -187,19 +208,23 @@ static Actor* FindMatchingEnemyActor(PlayState* play, const std::string& key, s1
                     return actor;
                 }
 
-                // Fallback fuzzy match by actorId + params + room + closest position (non-bosses only, unbound)
-                if (allowFuzzy && !IsBossActor(actor) && actor->params == params &&
+                // Fallback fuzzy match by actorId + params + room + closest position (unbound)
+                if (allowFuzzy && actor->params == params &&
                     (room == -1 || actor->room == -1 || actor->room == room)) {
                     auto existingBind = sActorToKey.find(actor);
                     if (existingBind == sActorToKey.end() || existingBind->second == key) {
                         if (listIndex >= 0 && GetActorListIndex(actor) == listIndex) {
                             return actor;
                         }
+                        if (IsBossActor(actor) && actorId != ACTOR_EN_TANRON2) {
+                            return actor;
+                        }
                         f32 dx = actor->world.pos.x - worldPos.x;
                         f32 dy = actor->world.pos.y - worldPos.y;
                         f32 dz = actor->world.pos.z - worldPos.z;
                         f32 distSq = (dx * dx) + (dy * dy) + (dz * dz);
-                        if (distSq < bestDistSq && distSq < (400.0f * 400.0f)) {
+                        f32 maxDistSq = IsBossActor(actor) ? (600.0f * 600.0f) : (400.0f * 400.0f);
+                        if (distSq < bestDistSq && distSq < maxDistSq) {
                             bestDistSq = distSq;
                             bestMatch = actor;
                         }
@@ -414,9 +439,39 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
     }
 
     if (IsBossActor(actor)) {
-        if (synced.everAlive && synced.health > 0 && synced.health < actor->colChkInfo.health) {
+        if (synced.everAlive && synced.health < actor->colChkInfo.health) {
             actor->colChkInfo.health = synced.health;
             tracker.lastHealth = synced.health;
+        }
+        if (synced.dead || (synced.everAlive && synced.health == 0)) {
+            actor->colChkInfo.health = 0;
+            synced.zeroHealthFrames++;
+            if (synced.zeroHealthFrames == 1) {
+                StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 10);
+            }
+            return;
+        }
+        synced.zeroHealthFrames = 0;
+
+        if (IsFreeMovingBossActorId(actor->id) && !Play_InCsMode(gPlayState) && synced.health > 0 &&
+            (gPlayState->gameplayFrames - synced.lastUpdatedFrame) <= 45) {
+            f32 dx = synced.targetPos.x - actor->world.pos.x;
+            f32 dy = synced.targetPos.y - actor->world.pos.y;
+            f32 dz = synced.targetPos.z - actor->world.pos.z;
+            f32 distSq = (dx * dx) + (dy * dy) + (dz * dz);
+            if (distSq > (300.0f * 300.0f)) {
+                actor->world.pos = synced.targetPos;
+            } else if (distSq > 4.0f) {
+                actor->world.pos.x += dx * 0.35f;
+                actor->world.pos.y += dy * 0.35f;
+                actor->world.pos.z += dz * 0.35f;
+            }
+            Math_ScaledStepToS(&actor->shape.rot.x, synced.targetShapeRot.x, 0x2000);
+            Math_ScaledStepToS(&actor->shape.rot.y, synced.targetShapeRot.y, 0x2000);
+            Math_ScaledStepToS(&actor->shape.rot.z, synced.targetShapeRot.z, 0x2000);
+            Math_ScaledStepToS(&actor->world.rot.x, synced.targetWorldRot.x, 0x2000);
+            Math_ScaledStepToS(&actor->world.rot.y, synced.targetWorldRot.y, 0x2000);
+            Math_ScaledStepToS(&actor->world.rot.z, synced.targetWorldRot.z, 0x2000);
         }
         return;
     }
@@ -500,7 +555,7 @@ void Anchor::OnEnemyActorKill(Actor* actor) {
     }
 
     if (!isConnected || !IsSaveLoaded() || gPlayState == nullptr || (!IsSyncableEnemy(actor) && !wasTrackedEnemy) ||
-        IsBossActor(actor) || !everAlive || actor->colChkInfo.health != 0) {
+        !everAlive || actor->colChkInfo.health != 0) {
         return;
     }
 
@@ -843,7 +898,7 @@ void Anchor::HandlePacket_EnemyKill(nlohmann::json payload) {
 
     Actor* actor =
         FindMatchingEnemyActor(gPlayState, key, actorId, params, room, listIndex, homePos, worldPos, true);
-    if (actor != nullptr && !IsBossActor(actor)) {
+    if (actor != nullptr) {
         actor->colChkInfo.health = 0;
         StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 99);
     }

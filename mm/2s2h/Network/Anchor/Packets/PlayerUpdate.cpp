@@ -68,6 +68,9 @@ void Anchor::SendPacket_PlayerUpdate() {
     payload["unk_B86_1"] = player->unk_B86[1];
     payload["actionVar1"] = player->av1.actionVar1;
     payload["unk_ABC"] = player->unk_ABC;
+    payload["unk_B62"] = player->unk_B62;
+    payload["unk_AAA"] = player->unk_AAA;
+    payload["unk_B8E"] = player->unk_B8E;
     payload["health"] = gSaveContext.save.saveInfo.playerData.health;
     payload["healthCapacity"] = gSaveContext.save.saveInfo.playerData.healthCapacity;
     payload["magic"] = gSaveContext.save.saveInfo.playerData.magic;
@@ -130,6 +133,9 @@ void Anchor::HandlePacket_PlayerUpdate(nlohmann::json payload) {
         client.unk_B86_1 = payload.value("unk_B86_1", (int16_t)0);
         client.actionVar1 = payload.value("actionVar1", (int8_t)0);
         client.unk_ABC = payload.value("unk_ABC", 0.0f);
+        client.unk_B62 = payload.value("unk_B62", (int16_t)0);
+        client.unk_AAA = payload.value("unk_AAA", (int16_t)0);
+        client.unk_B8E = payload.value("unk_B8E", (int16_t)0);
         client.health = payload.value("health", (int16_t)0x30);
         client.healthCapacity = payload.value("healthCapacity", (int16_t)0x30);
         client.magic = payload.value("magic", (int8_t)0);

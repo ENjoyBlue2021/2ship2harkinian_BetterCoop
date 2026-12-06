@@ -1644,6 +1644,10 @@ void EnJso2_Update(Actor* thisx, PlayState* play) {
     DECR(this->drawDmgEffAlpha);
 
     EnJso2_UpdateDamage(this, play);
+    if ((this->action != EN_JSO2_ACTION_DEAD) && (this->action != EN_JSO2_ACTION_BLOW_UP) &&
+        ((s8)this->actor.colChkInfo.health <= 0)) {
+        EnJso2_SetupDead(this, play);
+    }
     Actor_SetScale(&this->actor, this->scale);
     this->actionFunc(this, play);
     Actor_SetFocus(&this->actor, 80.0f);

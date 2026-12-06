@@ -25,6 +25,7 @@ void Player_DrawGameplay(PlayState* play, Player* player, s32 lod, Gfx* cullDLis
                          OverrideLimbDrawFlex overrideLimbDraw);
 void Player_Anim_PlayOnceMorph(PlayState* play, Player* player, PlayerAnimationHeader* anim);
 PlayerAnimationHeader* Player_GetIdleAnim(Player* player);
+void Player_DrawZoraShield(PlayState* play, Player* player);
 }
 
 // Hijacking player->zTargetActiveTimer (unused s32 for the dummy) to store the clientId for convenience
@@ -178,6 +179,9 @@ void DummyPlayer_Update(Actor* actor, PlayState* play) {
     player->unk_B86[1] = client.unk_B86_1;
     player->av1.actionVar1 = client.actionVar1;
     player->unk_ABC = client.unk_ABC;
+    player->unk_B62 = client.unk_B62;
+    player->unk_AAA = client.unk_AAA;
+    player->unk_B8E = client.unk_B8E;
 
     u8 prevMeleeState = player->meleeWeaponState;
     player->meleeWeaponState = client.meleeWeaponState;
@@ -564,6 +568,18 @@ void DummyPlayer_Draw(Actor* actor, PlayState* play) {
         Matrix_Pop();
         CLOSE_DISPS(play->state.gfxCtx);
     } else {
+        if ((player->transformation == PLAYER_FORM_ZORA) && (player->unk_B62 != 0) &&
+            !(player->stateFlags3 & PLAYER_STATE3_8000)) {
+            OPEN_DISPS(play->state.gfxCtx);
+            Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+            gSPClearGeometryMode(POLY_XLU_DISP++, G_CULL_BOTH);
+            Matrix_Push();
+            Matrix_RotateXS(-0x4000, MTXMODE_APPLY);
+            Matrix_Translate(0.0f, 0.0f, -1800.0f, MTXMODE_APPLY);
+            Player_DrawZoraShield(play, player);
+            Matrix_Pop();
+            CLOSE_DISPS(play->state.gfxCtx);
+        }
         Player_DrawGameplay(play, player, 1, gCullBackDList, Player_OverrideLimbDrawGameplayDefault);
     }
 

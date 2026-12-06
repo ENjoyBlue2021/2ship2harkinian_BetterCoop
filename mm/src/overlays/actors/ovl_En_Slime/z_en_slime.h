@@ -52,6 +52,7 @@ typedef struct EnSlime {
     /* 0x174 */ Vec3f reviveScale;
     /* 0x180 */ Vec3f bodyPartsPos[EN_SLIME_BODYPART_MAX];
     /* 0x1BC */ ColliderCylinder collider;
+    s8 remoteFreeze;
 } EnSlime; // size = 0x208
 
 #endif // Z_EN_SLIME_H

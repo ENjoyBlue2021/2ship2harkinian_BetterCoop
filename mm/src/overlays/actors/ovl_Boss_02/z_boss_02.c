@@ -1215,6 +1215,17 @@ void Boss02_Twinmold_Update(Actor* thisx, PlayState* play) {
         Actor_SetScale(&this->actor, 0.060000001f);
     }
 
+    if ((this->unk_0144 < 20) && ((s8)this->actor.colChkInfo.health <= 0) && (this->actor.child != NULL)) {
+        Actor_Kill(this->actor.child);
+        this->actor.child = NULL;
+        Enemy_StartFinishingBlow(play, &this->actor);
+        this->skelAnime.playSpeed = 2.0f;
+        this->unk_0144 = 20;
+        this->unk_0146[1] = BREG(70) + 170;
+        this->unk_0146[0] = 0;
+        this->actor.shape.rot.x = 0x4000;
+    }
+
     if (sTwinmoldBattleHandler->giantsMaskCsState == GIANTS_MASK_CS_STATE_WAITING_FOR_MASK) {
         for (i = 0; i < ARRAY_COUNT(this->unk_0146); i++) {
             if (this->unk_0146[i] != 0) {

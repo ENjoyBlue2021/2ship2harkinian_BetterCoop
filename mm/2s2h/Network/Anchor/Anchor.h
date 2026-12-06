@@ -61,6 +61,9 @@ typedef struct {
     int16_t unk_B86_1;
     int8_t actionVar1;
     float unk_ABC;
+    int16_t unk_B62;
+    int16_t unk_AAA;
+    int16_t unk_B8E;
     int16_t health;
     int16_t healthCapacity;
     int8_t magic;
@@ -118,6 +121,11 @@ class Anchor : public Network {
     void HandlePacket_BeehiveSync(nlohmann::json payload);
     void HandlePacket_IcePolySync(nlohmann::json payload);
     void HandlePacket_BigicicleSync(nlohmann::json payload);
+    void HandlePacket_DblueSwitchSync(nlohmann::json payload);
+    void HandlePacket_BgIcicleSync(nlohmann::json payload);
+    void HandlePacket_IceFreezeSync(nlohmann::json payload);
+    void HandlePacket_IceBlockSync(nlohmann::json payload);
+    void HandlePacket_IcefloeSync(nlohmann::json payload);
     void HandlePacket_UnsetFlag(nlohmann::json payload);
     void HandlePacket_UpdateClientState(nlohmann::json payload);
     void HandlePacket_UpdateDungeonItems(nlohmann::json payload);
@@ -161,6 +169,11 @@ class Anchor : public Network {
     inline static const std::string BEEHIVE_SYNC = "BEEHIVE_SYNC";
     inline static const std::string ICE_POLY_SYNC = "ICE_POLY_SYNC";
     inline static const std::string BIGICICLE_SYNC = "BIGICICLE_SYNC";
+    inline static const std::string DBLUE_SWITCH_SYNC = "DBLUE_SWITCH_SYNC";
+    inline static const std::string BG_ICICLE_SYNC = "BG_ICICLE_SYNC";
+    inline static const std::string ICE_FREEZE_SYNC = "ICE_FREEZE_SYNC";
+    inline static const std::string ICE_BLOCK_SYNC = "ICE_BLOCK_SYNC";
+    inline static const std::string ICEFLOE_SYNC = "ICEFLOE_SYNC";
     inline static const std::string UNSET_FLAG = "UNSET_FLAG";
     inline static const std::string UPDATE_CLIENT_STATE = "UPDATE_CLIENT_STATE";
     inline static const std::string UPDATE_DUNGEON_ITEMS = "UPDATE_DUNGEON_ITEMS";
@@ -202,6 +215,13 @@ class Anchor : public Network {
     void OnIcePolyActorKill(Actor* actor);
     void OnBigicicleActorUpdate(Actor* actor);
     void OnBigicicleActorKill(Actor* actor);
+    void OnDblueSwitchActorUpdate(Actor* actor);
+    void OnBgIcicleActorUpdate(Actor* actor);
+    void OnBgIcicleActorKill(Actor* actor);
+    void OnIceFreezeEnemyUpdate(Actor* actor);
+    void OnIceBlockActorUpdate(Actor* actor);
+    void OnIceBlockActorKill(Actor* actor);
+    void OnIcefloeActorUpdate(Actor* actor);
     void ReconcileCurrentSceneFlagActors();
 
     void SendPacket_ClearTeamState(std::string teamId);
@@ -229,6 +249,11 @@ class Anchor : public Network {
     void SendPacket_BeehiveSync(Actor* actor, s8 mode);
     void SendPacket_IcePolySync(Actor* actor);
     void SendPacket_BigicicleSync(Actor* actor, s8 mode);
+    void SendPacket_DblueSwitchSync(Actor* actor, s8 dir);
+    void SendPacket_BgIcicleSync(Actor* actor, s8 mode);
+    void SendPacket_IceFreezeSync(Actor* actor);
+    void SendPacket_IceBlockSync(Actor* actor, bool kill);
+    void SendPacket_IcefloeSync(Actor* actor);
     void SendPacket_UnsetFlag(s16 sceneId, s16 flagType, s16 flag);
     void SendPacket_UpdateClientState();
     void SendPacket_UpdateDungeonItems(u16 mapIndex);

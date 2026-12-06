@@ -462,6 +462,10 @@ void Boss05_Destroy(Actor* thisx, PlayState* play) {
  * effect to apply to the falling head will be included in the return value.
  */
 s32 Boss05_LilyPadWithHead_UpdateDamage(Boss05* this, PlayState* play) {
+    if ((s8)this->dyna.actor.colChkInfo.health <= 0) {
+        return BIO_BABA_HEAD_HIT_REACTION_DEATCH;
+    }
+
     if (this->damagedFlashTimer == 0) {
         s32 i = 0;
 
@@ -772,10 +776,20 @@ void Boss05_LilyPadWithHead_Move(Boss05* this, PlayState* play) {
             break;
     }
 
+    if (Flags_GetClear(play, play->roomCtx.curRoom.num)) {
+        this->dyna.actor.colChkInfo.health = 0;
+        this->dyna.actor.params = BIO_BABA_TYPE_LILY_PAD;
+        this->actionFunc = Boss05_LilyPad_Idle;
+        this->dyna.actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
+        Actor_ChangeCategory(play, &play->actorCtx, &this->dyna.actor, ACTORCAT_BG);
+        return;
+    }
+
     hitReaction = Boss05_LilyPadWithHead_UpdateDamage(this, play);
     if ((hitReaction != BIO_BABA_HEAD_HIT_REACTION_NONE_OR_DAMAGED) || (this->forceDetachTimer == 1)) {
         Boss05* child;
 
+        this->dyna.actor.colChkInfo.health = 0;
         this->dyna.actor.params = BIO_BABA_TYPE_LILY_PAD;
         this->actionFunc = Boss05_LilyPad_Idle;
         this->dyna.actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
@@ -1307,6 +1321,13 @@ void Boss05_Update(Actor* thisx, PlayState* play) {
     s32 pad;
     Boss05* this = (Boss05*)thisx;
     s16 i;
+
+    if (((BIO_BABA_GET_TYPE(&this->dyna.actor) == BIO_BABA_TYPE_FALLING_HEAD) ||
+         (BIO_BABA_GET_TYPE(&this->dyna.actor) == BIO_BABA_TYPE_WALKING_HEAD)) &&
+        Flags_GetClear(play, play->roomCtx.curRoom.num)) {
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
 
     this->frameCounter++;
 

@@ -885,6 +885,13 @@ void EnOkuta_Update(Actor* thisx, PlayState* play2) {
     EnOkuta* this = (EnOkuta*)thisx;
     s32 pad[2];
 
+    if (this->remoteFreeze != 0) {
+        this->remoteFreeze = 0;
+        if (this->actionFunc != EnOkuta_FrozenInIceBlock) {
+            EnOkuta_SetupFrozen(this, play);
+        }
+    }
+
     if (EN_OKUTA_GET_TYPE(&this->actor) == EN_OKUTA_TYPE_RED_OCTOROK) {
         EnOkuta_UpdateDamage(this, play);
     } else if ((this->collider.base.atFlags & AT_HIT) || (this->collider.base.acFlags & AC_HIT)) {

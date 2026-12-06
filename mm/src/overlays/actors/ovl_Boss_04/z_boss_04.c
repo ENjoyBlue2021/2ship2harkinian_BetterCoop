@@ -677,6 +677,21 @@ void Boss04_Update(Actor* thisx, PlayState* play2) {
     s16 temp_v0_8;
     s32 pad;
 
+    if ((this->actionFunc == func_809EC568) && ((s8)this->actor.colChkInfo.health < 20)) {
+        func_809ECD00(this, play);
+        this->actor.world.pos.y = this->actor.floorHeight + 160.0f;
+        this->unk_2E2 = 60;
+        this->unk_2E0 = 93;
+        SET_EVENTINF(EVENTINF_INTRO_CS_WATCHED_WART);
+    }
+
+    if ((this->actionFunc != func_809ED2A0) &&
+        (((s8)this->actor.colChkInfo.health <= 0) || Flags_GetClear(play, play->roomCtx.curRoom.num))) {
+        func_809ED224(this);
+        this->unk_1FE = 100;
+        this->unk_200 = 100;
+    }
+
     this->unk_1F4++;
     if (KREG(63) == 0) {
         if (this->unk_1F8 != 0) {

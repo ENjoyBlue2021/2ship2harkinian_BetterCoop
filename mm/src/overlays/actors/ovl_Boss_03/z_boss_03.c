@@ -1963,6 +1963,12 @@ void Boss03_Update(Actor* thisx, PlayState* play2) {
 
     this->actor.hintId = TATL_HINT_ID_GYORG;
 
+    if ((this->actionFunc != Boss03_DeathCutscene) && ((s8)this->actor.colChkInfo.health <= 0)) {
+        Boss03_PlayUnderwaterSfx(&D_809E9848, NA_SE_EN_KONB_DEAD_OLD);
+        Boss03_PlayUnderwaterSfx(&D_809E9848, NA_SE_EN_KONB_DEAD2_OLD);
+        Boss03_SetupDeathCutscene(this, play);
+    }
+
     if (!D_809E9842 && (player->actor.world.pos.y < (PLATFORM_HEIGHT + 5.0f))) {
         D_809E9842 = true;
         D_809E9841 = 5;

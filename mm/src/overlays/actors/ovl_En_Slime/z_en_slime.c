@@ -1091,6 +1091,13 @@ void EnSlime_Update(Actor* thisx, PlayState* play) {
     s32 pad;
     Player* player = GET_PLAYER(play);
 
+    if (this->remoteFreeze != 0) {
+        this->remoteFreeze = 0;
+        if ((this->actionFunc != EnSlime_SpawnIceBlock) && (this->actionFunc != EnSlime_IceBlock)) {
+            EnSlime_SetupSpawnIceBlock(this);
+        }
+    }
+
     EnSlime_UpdateDamage(this, play);
     this->actionFunc(this, play);
 

@@ -153,6 +153,16 @@ void Anchor::ProcessIncomingPacket(nlohmann::json payload) {
         HandlePacket_IcePolySync(payload);
     else if (packetType == BIGICICLE_SYNC)
         HandlePacket_BigicicleSync(payload);
+    else if (packetType == DBLUE_SWITCH_SYNC)
+        HandlePacket_DblueSwitchSync(payload);
+    else if (packetType == BG_ICICLE_SYNC)
+        HandlePacket_BgIcicleSync(payload);
+    else if (packetType == ICE_FREEZE_SYNC)
+        HandlePacket_IceFreezeSync(payload);
+    else if (packetType == ICE_BLOCK_SYNC)
+        HandlePacket_IceBlockSync(payload);
+    else if (packetType == ICEFLOE_SYNC)
+        HandlePacket_IcefloeSync(payload);
     else if (packetType == UNSET_FLAG)
         HandlePacket_UnsetFlag(payload);
     else if (packetType == UPDATE_CLIENT_STATE)
@@ -210,11 +220,25 @@ void Anchor::RegisterHooks() {
 
     COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_BIGICICLE, isConnected, [&](Actor* actor) { OnBigicicleActorUpdate(actor); });
 
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_DBLUE_MOVEBG, isConnected, [&](Actor* actor) { OnDblueSwitchActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_ICICLE, isConnected, [&](Actor* actor) { OnBgIcicleActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_EN_OKUTA, isConnected, [&](Actor* actor) { OnIceFreezeEnemyUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_EN_SLIME, isConnected, [&](Actor* actor) { OnIceFreezeEnemyUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_ICEBLOCK, isConnected, [&](Actor* actor) { OnIceBlockActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_ICEFLOE, isConnected, [&](Actor* actor) { OnIcefloeActorUpdate(actor); });
+
     COND_HOOK(OnActorKill, isConnected, [&](Actor* actor) {
         OnEnemyActorKill(actor);
         OnBeehiveActorKill(actor);
         OnIcePolyActorKill(actor);
         OnBigicicleActorKill(actor);
+        OnBgIcicleActorKill(actor);
+        OnIceBlockActorKill(actor);
     });
 
     COND_HOOK(OnPlayerSfx, isConnected, [&](u16 sfxId) { SendPacket_PlayerSfx(sfxId); });

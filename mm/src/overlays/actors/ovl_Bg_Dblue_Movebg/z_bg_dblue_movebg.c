@@ -362,6 +362,21 @@ void func_80A2A32C(BgDblueMovebg* this, PlayState* play) {
     f32 phi_f0;
     s32 phi_v1;
 
+    if (this->remotePushDir != 0) {
+        this->unk_17E = 1;
+        this->unk_180 = 0;
+        this->unk_184 = 0.0f;
+        this->actionFunc = func_80A2A444;
+        return;
+    }
+
+    if (Flags_GetSwitch(play, this->switchFlag)) {
+        this->remotePushDir = 1;
+        this->unk_180 = 0;
+        func_80A2A670(this, play);
+        return;
+    }
+
     if (this->dyna.pushForce != 0.0f) {
         this->unk_18E = BINANG_SUB(this->dyna.actor.shape.rot.y, this->dyna.actor.yawTowardsPlayer);
         this->unk_184 = this->dyna.actor.xzDistToPlayer;
@@ -412,7 +427,7 @@ void func_80A2A444(BgDblueMovebg* this, PlayState* play) {
     this->dyna.actor.shape.rot.y =
         (s32)DEG_TO_BINANG_ALT3((this->unk_18C + temp_v0) * 0.1f) + this->dyna.actor.home.rot.y;
 
-    if ((player->stateFlags2 & PLAYER_STATE2_10) && (this->unk_184 > 0.0f)) {
+    if ((this->remotePushDir == 0) && (player->stateFlags2 & PLAYER_STATE2_10) && (this->unk_184 > 0.0f)) {
         player->actor.world.pos.x =
             (Math_SinS(this->dyna.actor.shape.rot.y - this->unk_18E) * this->unk_184) + this->dyna.actor.home.pos.x;
         player->actor.world.pos.z =
@@ -422,9 +437,11 @@ void func_80A2A444(BgDblueMovebg* this, PlayState* play) {
     }
 
     if (sp20) {
-        player->stateFlags2 &= ~PLAYER_STATE2_10;
+        if (this->remotePushDir == 0) {
+            player->stateFlags2 &= ~PLAYER_STATE2_10;
+            Flags_SetSwitch(play, this->switchFlag);
+        }
         this->dyna.pushForce = 0.0f;
-        Flags_SetSwitch(play, this->switchFlag);
         Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_STONEDOOR_STOP);
 
         if (func_80A29A80(play, this->unk_1C8, this->unk_1C4)) {
@@ -448,7 +465,7 @@ void func_80A2A670(BgDblueMovebg* this, PlayState* play) {
 
 void func_80A2A688(BgDblueMovebg* this, PlayState* play) {
     this->unk_180--;
-    if (this->unk_180 <= 0) {
+    if ((this->remotePushDir == 0) && (this->unk_180 <= 0)) {
         CutsceneManager_Stop(this->csIdList[0]);
     }
 
@@ -462,6 +479,26 @@ void func_80A2A714(BgDblueMovebg* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
     s32 phi_v0;
     f32 phi_f0;
+
+    if (this->remotePushDir != 0) {
+        this->unk_17E = this->remotePushDir;
+        this->unk_180 = 0;
+        this->unk_184 = 0.0f;
+        this->actionFunc = func_80A2A7F8;
+        return;
+    }
+
+    {
+        s32 curSwitch = ((this->unk_18C == 900) || (this->unk_18C == 2700)) ? 1 : 0;
+        if (curSwitch != (Flags_GetSwitch(play, this->switchFlag) ? 1 : 0)) {
+            this->remotePushDir = 1;
+            this->unk_17E = 1;
+            this->unk_180 = 0;
+            this->unk_184 = 0.0f;
+            this->actionFunc = func_80A2A7F8;
+            return;
+        }
+    }
 
     if (this->dyna.pushForce != 0.0f) {
         this->unk_18E = BINANG_SUB(this->dyna.actor.shape.rot.y, this->dyna.actor.yawTowardsPlayer);
@@ -501,7 +538,7 @@ void func_80A2A7F8(BgDblueMovebg* this, PlayState* play) {
     sp26 = this->unk_18A * this->unk_17E;
     this->dyna.actor.shape.rot.y = (s32)DEG_TO_BINANG_ALT3((this->unk_18C + sp26) * 0.1f) + this->dyna.actor.home.rot.y;
 
-    if ((player->stateFlags2 & PLAYER_STATE2_10) && (this->unk_184 > 0.0f)) {
+    if ((this->remotePushDir == 0) && (player->stateFlags2 & PLAYER_STATE2_10) && (this->unk_184 > 0.0f)) {
         player->actor.world.pos.x =
             (Math_SinS(this->dyna.actor.shape.rot.y - this->unk_18E) * this->unk_184) + this->dyna.actor.home.pos.x;
         player->actor.world.pos.z =
@@ -513,14 +550,16 @@ void func_80A2A7F8(BgDblueMovebg* this, PlayState* play) {
     if (sp28) {
         temp = (this->unk_18C + sp26 + 3600) % 3600;
 
-        if ((temp == 900) || (temp == 2700)) {
-            Flags_SetSwitch(play, this->switchFlag);
-        } else {
-            Flags_UnsetSwitch(play, this->switchFlag);
-        }
+        if (this->remotePushDir == 0) {
+            if ((temp == 900) || (temp == 2700)) {
+                Flags_SetSwitch(play, this->switchFlag);
+            } else {
+                Flags_UnsetSwitch(play, this->switchFlag);
+            }
 
-        player->stateFlags1 |= PLAYER_STATE1_20;
-        player->stateFlags2 &= ~PLAYER_STATE2_10;
+            player->stateFlags1 |= PLAYER_STATE1_20;
+            player->stateFlags2 &= ~PLAYER_STATE2_10;
+        }
         this->dyna.pushForce = 0.0f;
 
         this->unk_18C = (this->unk_18C + sp26 + 3600) % 3600;
@@ -541,8 +580,13 @@ void func_80A2A7F8(BgDblueMovebg* this, PlayState* play) {
         }
 
         this->unk_174 = this->unk_172;
-        this->unk_1D0 = 17;
-        this->actionFunc = func_80A2AAB8;
+        if (this->remotePushDir != 0) {
+            this->remotePushDir = 0;
+            this->actionFunc = func_80A2A714;
+        } else {
+            this->unk_1D0 = 17;
+            this->actionFunc = func_80A2AAB8;
+        }
     } else {
         Actor_PlaySfx_Flagged(&this->dyna.actor, NA_SE_EV_COCK_SWITCH_ROLL - SFX_FLAG);
     }

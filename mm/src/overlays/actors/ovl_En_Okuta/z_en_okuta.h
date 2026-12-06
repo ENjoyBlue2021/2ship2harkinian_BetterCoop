@@ -49,6 +49,7 @@ typedef struct EnOkuta {
     /* 0x264 */ Vec3f headScale;
     /* 0x270 */ Vec3f bodyPartsPos[EN_OKUTA_BODYPART_MAX];
     /* 0x2E8 */ ColliderCylinder collider;
+    s8 remoteFreeze;
 } EnOkuta; // size = 0x334
 
 #endif // Z_EN_OKUTA_H

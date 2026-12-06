@@ -422,6 +422,17 @@ void func_80BB7578(EnTanron2* this, PlayState* play) {
     s32 pad2[2];
     u8 damage;
 
+    if ((s8)this->actor.colChkInfo.health <= 0) {
+        Actor_Kill(&this->actor);
+        func_80BB71C8(this, play);
+        if (D_80BB8450 != NULL) {
+            D_80BB8450->unk_6F6--;
+            D_80BB8450->unk_2E2 += 4;
+            D_80BB8450->unk_2E0 += 4;
+        }
+        return;
+    }
+
     if (this->unk_154 == 0) {
         if (this->collider1.base.acFlags & AC_HIT) {
             this->collider1.base.acFlags &= ~AC_HIT;

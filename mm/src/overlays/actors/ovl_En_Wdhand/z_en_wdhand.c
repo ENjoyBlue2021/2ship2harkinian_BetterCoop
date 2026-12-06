@@ -730,6 +730,7 @@ void EnWdhand_UpdateDamage(EnWdhand* this, PlayState* play) {
     if (this->collider.base.acFlags & AC_HIT) {
         Player* player = GET_PLAYER(play);
 
+        this->actor.colChkInfo.health = 0;
         this->collider.base.acFlags &= ~AT_ON;
         this->collider.base.acFlags &= ~AC_HIT;
         this->collider.base.atFlags &= ~AT_ON;

@@ -21,6 +21,8 @@ typedef struct BgIcicle {
     /* 0x161 */ u8 unk_161;
     /* 0x162 */ s16 shiverTimer;
     /* 0x164 */ ColliderCylinder collider;
+    s8 remoteBreak;
+    u8 syncState;
 } BgIcicle; // size = 0x1B0
 
 #endif // Z_BG_ICICLE_H
