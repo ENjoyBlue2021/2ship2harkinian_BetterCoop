@@ -163,6 +163,14 @@ void Anchor::ProcessIncomingPacket(nlohmann::json payload) {
         HandlePacket_IceBlockSync(payload);
     else if (packetType == ICEFLOE_SYNC)
         HandlePacket_IcefloeSync(payload);
+    else if (packetType == F40_SWITCH_SYNC)
+        HandlePacket_F40SwitchSync(payload);
+    else if (packetType == IKANA_DHARMA_SYNC)
+        HandlePacket_IkanaDharmaSync(payload);
+    else if (packetType == IKANA_MIRROR_SYNC)
+        HandlePacket_IkanaMirrorSync(payload);
+    else if (packetType == BOSS06_CURTAIN_SYNC)
+        HandlePacket_Boss06CurtainSync(payload);
     else if (packetType == UNSET_FLAG)
         HandlePacket_UnsetFlag(payload);
     else if (packetType == UPDATE_CLIENT_STATE)
@@ -231,6 +239,14 @@ void Anchor::RegisterHooks() {
     COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_ICEBLOCK, isConnected, [&](Actor* actor) { OnIceBlockActorUpdate(actor); });
 
     COND_ID_HOOK(OnActorUpdate, ACTOR_BG_ICEFLOE, isConnected, [&](Actor* actor) { OnIcefloeActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_F40_SWITCH, isConnected, [&](Actor* actor) { OnF40SwitchActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_IKANA_DHARMA, isConnected, [&](Actor* actor) { OnIkanaDharmaActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_IKANA_MIRROR, isConnected, [&](Actor* actor) { OnIkanaMirrorActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BOSS_06, isConnected, [&](Actor* actor) { OnBoss06ActorUpdate(actor); });
 
     COND_HOOK(OnActorKill, isConnected, [&](Actor* actor) {
         OnEnemyActorKill(actor);

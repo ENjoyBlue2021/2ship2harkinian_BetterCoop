@@ -17,6 +17,7 @@ typedef struct BgIkanaDharma {
     /* 0x15C */ ColliderCylinder collider;
     /* 0x1A8 */ BgIkanaDharmaActionFunc actionFunc;
     /* 0x1AC */ s8 cutsceneFramesRemaining;
+    /* 0x1AD */ s8 remoteBreak;
 } BgIkanaDharma; // size = 0x1B0
 
 #endif // Z_BG_IKANA_DHARMA_H

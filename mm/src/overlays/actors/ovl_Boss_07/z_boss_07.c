@@ -3155,6 +3155,11 @@ void Boss07_Wrath_Update(Actor* thisx, PlayState* play2) {
     this->shouldUpdateTentaclesOrWhips = true;
     Math_Vec3f_Copy(&sMajoraSfxPos, &this->actor.projectedPos);
 
+    if (((s8)this->actor.colChkInfo.health <= 0) && !this->shouldStartDeath &&
+        (this->actionFunc != Boss07_Wrath_IntroCutscene) && (this->actionFunc != Boss07_Wrath_DeathCutscene)) {
+        this->shouldStartDeath = true;
+    }
+
     if (KREG(63) == 0) {
         this->canEvade = false;
         this->frameCounter++;
@@ -4909,6 +4914,11 @@ void Boss07_Incarnation_Update(Actor* thisx, PlayState* play2) {
     this->frameCounter++;
     Math_Vec3f_Copy(&sMajoraSfxPos, &this->actor.projectedPos);
 
+    if (((s8)this->actor.colChkInfo.health <= 0) && !this->shouldStartDeath &&
+        (this->actionFunc != Boss07_Incarnation_IntroCutscene)) {
+        this->shouldStartDeath = true;
+    }
+
     if (this->lightSettingsMode == 1) {
         static u8 sPrevLightSettings[] = { 1, 0, 3, 0, 4, 0, 5, 0 };
         static u8 sLightSettings[] = { 0, 3, 0, 4, 0, 5, 0, 1 };
@@ -6345,6 +6355,11 @@ void Boss07_Mask_Update(Actor* thisx, PlayState* play2) {
 
     Math_Vec3f_Copy(&sMajoraSfxPos, &this->actor.projectedPos);
 
+    if (((s8)this->actor.colChkInfo.health <= 0) && !this->shouldStartDeath &&
+        (this->actionFunc != Boss07_Mask_IntroCutscene)) {
+        this->shouldStartDeath = true;
+    }
+
     if ((sMajoraBattleHandler == NULL) || (sMajoraBattleHandler->subCamId == SUB_CAM_ID_DONE)) {
         this->shouldUpdateTentaclesOrWhips = true;
         play->envCtx.lightSetting = 2;
@@ -7248,6 +7263,13 @@ void Boss07_Remains_Update(Actor* thisx, PlayState* play2) {
     DECR(this->fireTimer);
     DECR(this->damagedTimer);
     DECR(this->damagedFlashTimer);
+
+    if (((s8)this->actor.colChkInfo.health <= 0) && (this->subAction < REMAINS_MOVE_SUB_ACTION_DIE) &&
+        (this->actionFunc != Boss07_Remains_IntroCutscene)) {
+        this->actionFunc = Boss07_Remains_Move;
+        this->subAction = REMAINS_MOVE_SUB_ACTION_DIE;
+        this->burnOnLanding = true;
+    }
 
     this->actionFunc(this, play);
 

@@ -101,6 +101,13 @@ void func_80C072D0(BgIkninside* this, PlayState* play) {
     f32 speed;
     s32 i;
 
+    if (Flags_GetSwitch(play, DMIKNINSIDE_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        this->actionFunc = func_80C07220;
+        this->dyna.actor.draw = NULL;
+        DynaPoly_DisableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         if ((this->collider.elem.acHitElem != NULL) &&
             (this->collider.elem.acHitElem->atDmgInfo.dmgFlags & 0x80000000)) {

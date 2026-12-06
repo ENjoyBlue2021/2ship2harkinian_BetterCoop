@@ -763,7 +763,12 @@ void func_80B818C8(Actor* thisx, PlayState* play) {
         }
         func_80B81978(this);
     } else {
-        CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
+        switchFlag = BGIKANAROTARYROOM_GET_SWITCH_FLAG_1(&this->dyna.actor);
+        if ((Flags_GetSwitch(play, switchFlag) ? 1 : 0) != ((this->dyna.actor.shape.rot.x != 0) ? 1 : 0)) {
+            func_80B81978(this);
+        } else {
+            CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
+        }
     }
 }
 

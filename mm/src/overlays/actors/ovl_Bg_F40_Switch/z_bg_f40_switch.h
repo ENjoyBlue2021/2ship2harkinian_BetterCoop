@@ -17,6 +17,7 @@ typedef struct BgF40Switch {
     // true if this switch is the one that initiated a state change; false if this switch is changing as a result of another switch tied to the same flag.
     // this is a temporary flag related to something currently happening, not a permanent property of the switch.
     /* 0x160 */ s8 isInitiator;
+    /* 0x161 */ s8 remotePressed;
     /* 0x164 */ BgF40SwitchActionFunc actionFunc;
 } BgF40Switch; // size = 0x168
 

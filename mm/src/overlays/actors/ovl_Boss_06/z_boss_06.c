@@ -411,6 +411,26 @@ void Boss06_SetupCurtainClosed(Boss06* this, PlayState* play) {
 }
 
 void Boss06_CurtainClosed(Boss06* this, PlayState* play) {
+    if (this->remoteBurn != 0) {
+        this->remoteBurn = 0;
+        this->drawFlags = BOSS06_DRAWFLAG_LIGHT_RAY;
+        this->lightRayBaseOffsetZ = 0.0f;
+        this->lightRayTopVerticesOffset = 0.0f;
+        this->lightOrbScale = 18.0f;
+        this->lightOrbAlphaFactor = 255.0f;
+        this->lightRayBrightness = 1.0f;
+        this->lensFlareScale = 30.0f;
+        if (this->actor.child == NULL) {
+            Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_MIR_RAY2, this->actor.world.pos.x,
+                               this->actor.world.pos.y - 200.0f, this->actor.world.pos.z - 170.0f, 15, 0, 0, 1);
+        }
+        if (sIgosInstance != NULL) {
+            sIgosInstance->roomLightingState++;
+        }
+        Boss06_SetupCurtainDestroyed(this, play);
+        return;
+    }
+
     this->lightOrbAlphaFactor = 200.0f;
     this->lightOrbScale = 15.0f;
     Boss06_UpdateDamage(this);

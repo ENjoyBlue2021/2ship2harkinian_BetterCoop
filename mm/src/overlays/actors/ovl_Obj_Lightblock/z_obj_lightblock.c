@@ -122,6 +122,12 @@ void ObjLightblock_SetupWait(ObjLightblock* this) {
  * Wait for a single collision from a Light Arrow or 8 frames of Mirror Shield ray collision.
  */
 void ObjLightblock_Wait(ObjLightblock* this, PlayState* play) {
+    if (Flags_GetSwitch(play, LIGHTBLOCK_GET_DESTROYED_SWITCH_FLAG(&this->dyna.actor))) {
+        ObjLightblock_SpawnEffect(this, play);
+        ObjLightblock_SetupFadeAway(this);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         this->collider.base.acFlags &= ~AC_HIT;
         // light arrows

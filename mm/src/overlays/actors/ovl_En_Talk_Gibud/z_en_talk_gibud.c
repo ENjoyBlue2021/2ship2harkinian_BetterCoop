@@ -1160,6 +1160,12 @@ void EnTalkGibud_UpdateEffect(EnTalkGibud* this, PlayState* play) {
 void EnTalkGibud_Update(Actor* thisx, PlayState* play) {
     EnTalkGibud* this = (EnTalkGibud*)thisx;
 
+    if ((this->switchFlag != SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag) &&
+        (this->actionFunc != EnTalkGibud_Disappear)) {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
     EnTalkGibud_CheckForGibdoMask(this, play);
     EnTalkGibud_UpdateDamage(this, play);
 

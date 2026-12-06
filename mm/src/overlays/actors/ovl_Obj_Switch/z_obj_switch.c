@@ -518,6 +518,8 @@ void ObjSwitch_FloorSwitchUp(ObjSwitch* this, PlayState* play) {
                 if (DynaPolyActor_IsSwitchPressed(&this->dyna)) {
                     ObjSwitch_SetFloorSwitchSnapPlayerState(this, 1);
                     ObjSwitch_TryPlayCutsceneInit(this, play, ObjSwitch_FloorSwitchPushDownInit, true);
+                } else if (Flags_GetSwitch(play, OBJ_SWITCH_GET_SWITCH_FLAG(&this->dyna.actor))) {
+                    ObjSwitch_FloorSwitchPushDownInit(this);
                 }
                 break;
             case OBJSWITCH_SUBTYPE_SYNC:

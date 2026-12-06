@@ -57,7 +57,7 @@ void BgF40Switch_CheckAll(BgF40Switch* this, PlayState* play) {
                 (actor->update != NULL)) {
                 actorAsSwitch = (BgF40Switch*)actor;
                 actorAsSwitch->wasPressed = actorAsSwitch->isPressed;
-                isPressed = DynaPolyActor_IsSwitchPressed(&actorAsSwitch->dyna);
+                isPressed = DynaPolyActor_IsSwitchPressed(&actorAsSwitch->dyna) || (actorAsSwitch->remotePressed != 0);
                 if (actorAsSwitch->isPressed && (actorAsSwitch->actionFunc == BgF40Switch_IdlePressed)) {
                     // Switch is fully pressed - if there's nothing keeping it pressed, wait a short time before
                     // reverting to unpressed state.

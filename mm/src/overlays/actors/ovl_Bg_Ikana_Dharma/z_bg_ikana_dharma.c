@@ -147,6 +147,15 @@ void BgIkanaDharma_WaitForHit(BgIkanaDharma* this, PlayState* play) {
     s32 tempAngle1;
     s32 tempAngle2;
 
+    if (this->remoteBreak != 0) {
+        this->remoteBreak = 0;
+        this->dyna.actor.speed = 20.0f;
+        Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_DARUMA_VANISH);
+        BgIkanaDharma_SetupWaitForCutsceneToEnd(this);
+        this->cutsceneFramesRemaining = 0;
+        return;
+    }
+
     if (wasHit) {
         this->collider.base.acFlags &= ~AC_HIT;
     }

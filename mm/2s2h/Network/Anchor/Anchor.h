@@ -126,6 +126,10 @@ class Anchor : public Network {
     void HandlePacket_IceFreezeSync(nlohmann::json payload);
     void HandlePacket_IceBlockSync(nlohmann::json payload);
     void HandlePacket_IcefloeSync(nlohmann::json payload);
+    void HandlePacket_F40SwitchSync(nlohmann::json payload);
+    void HandlePacket_IkanaDharmaSync(nlohmann::json payload);
+    void HandlePacket_IkanaMirrorSync(nlohmann::json payload);
+    void HandlePacket_Boss06CurtainSync(nlohmann::json payload);
     void HandlePacket_UnsetFlag(nlohmann::json payload);
     void HandlePacket_UpdateClientState(nlohmann::json payload);
     void HandlePacket_UpdateDungeonItems(nlohmann::json payload);
@@ -174,6 +178,10 @@ class Anchor : public Network {
     inline static const std::string ICE_FREEZE_SYNC = "ICE_FREEZE_SYNC";
     inline static const std::string ICE_BLOCK_SYNC = "ICE_BLOCK_SYNC";
     inline static const std::string ICEFLOE_SYNC = "ICEFLOE_SYNC";
+    inline static const std::string F40_SWITCH_SYNC = "F40_SWITCH_SYNC";
+    inline static const std::string IKANA_DHARMA_SYNC = "IKANA_DHARMA_SYNC";
+    inline static const std::string IKANA_MIRROR_SYNC = "IKANA_MIRROR_SYNC";
+    inline static const std::string BOSS06_CURTAIN_SYNC = "BOSS06_CURTAIN_SYNC";
     inline static const std::string UNSET_FLAG = "UNSET_FLAG";
     inline static const std::string UPDATE_CLIENT_STATE = "UPDATE_CLIENT_STATE";
     inline static const std::string UPDATE_DUNGEON_ITEMS = "UPDATE_DUNGEON_ITEMS";
@@ -222,6 +230,10 @@ class Anchor : public Network {
     void OnIceBlockActorUpdate(Actor* actor);
     void OnIceBlockActorKill(Actor* actor);
     void OnIcefloeActorUpdate(Actor* actor);
+    void OnF40SwitchActorUpdate(Actor* actor);
+    void OnIkanaDharmaActorUpdate(Actor* actor);
+    void OnIkanaMirrorActorUpdate(Actor* actor);
+    void OnBoss06ActorUpdate(Actor* actor);
     void ReconcileCurrentSceneFlagActors();
 
     void SendPacket_ClearTeamState(std::string teamId);
@@ -254,6 +266,10 @@ class Anchor : public Network {
     void SendPacket_IceFreezeSync(Actor* actor);
     void SendPacket_IceBlockSync(Actor* actor, bool kill);
     void SendPacket_IcefloeSync(Actor* actor);
+    void SendPacket_F40SwitchSync(Actor* actor, bool pressed);
+    void SendPacket_IkanaDharmaSync(Actor* actor);
+    void SendPacket_IkanaMirrorSync(Actor* actor, s16 charge, bool emitting);
+    void SendPacket_Boss06CurtainSync(Actor* actor);
     void SendPacket_UnsetFlag(s16 sceneId, s16 flagType, s16 flag);
     void SendPacket_UpdateClientState();
     void SendPacket_UpdateDungeonItems(u16 mapIndex);

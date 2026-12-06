@@ -53,6 +53,7 @@ typedef struct Boss06 {
     /* 0xA2C */ f32 screenFillAlpha;
     // 2S2H [Port]
     /*       */ u8 curtainTexMask[64 * 64]; // [HD Textures] Mask for CPU modified texture
+    /*       */ s8 remoteBurn;
 } Boss06; // size = 0xA30
 
 #endif // Z_BOSS_06_H

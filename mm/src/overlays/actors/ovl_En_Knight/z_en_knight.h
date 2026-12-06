@@ -149,6 +149,8 @@ typedef struct EnKnight {
     /* 0x6C0 */ u16 defeatedSfx;
     /* 0x6C2 */ u16 voiceSfx;
     /* 0x6C4 */ u8 seenCaptainsHat;
+    /* 0x6C5 */ u8 remoteDie;
+    /* 0x6C6 */ u8 isDying;
     /* 0x6C8 */ Vec3f projectedPos;
 } EnKnight; // size = 0x6D4
 

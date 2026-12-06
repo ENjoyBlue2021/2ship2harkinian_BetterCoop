@@ -13,6 +13,8 @@ extern "C" {
 #include "macros.h"
 #include "variables.h"
 #include "functions.h"
+#include "overlays/actors/ovl_En_Knight/z_en_knight.h"
+#include "overlays/actors/ovl_En_Ik/z_en_ik.h"
 extern PlayState* gPlayState;
 }
 
@@ -61,6 +63,7 @@ static std::map<const Actor*, LocalEnemyTracker> sLocalEnemyTrackers;
 static std::map<std::string, Actor*> sKeyToActor;
 static std::map<const Actor*, std::string> sActorToKey;
 static std::set<std::string> sSuppressSendDamageForKey;
+static std::set<const Actor*> sSentKnightDie;
 static s16 sLastEnemySyncSceneId = SCENE_MAX;
 static s8 sLastEnemySyncRoomNum = -1;
 static u32 sRoomChangeFrame = 0;
@@ -110,6 +113,11 @@ static bool IsMinibossActorId(s16 actorId) {
         case ACTOR_EN_DINOFOS:
         case ACTOR_EN_MINIDEATH:
         case ACTOR_EN_KNIGHT:
+        case ACTOR_EN_EGOL:
+        case ACTOR_EN_IK:
+        case ACTOR_EN_BIGPO:
+        case ACTOR_EN_PO_SISTERS:
+        case ACTOR_EN_PO_COMPOSER:
             return true;
         default:
             return false;
@@ -124,6 +132,7 @@ static bool IsFreeMovingBossActorId(s16 actorId) {
         case ACTOR_BOSS_04:
         case ACTOR_BOSS_HAKUGIN:
         case ACTOR_EN_TANRON2:
+        case ACTOR_BOSS_07:
             return true;
         default:
             return false;
@@ -131,7 +140,7 @@ static bool IsFreeMovingBossActorId(s16 actorId) {
 }
 
 static bool IsSyncableEnemy(const Actor* actor) {
-    if (actor == nullptr || actor->update == nullptr) {
+    if (actor == nullptr || actor->update == nullptr || actor->id == ACTOR_BOSS_06) {
         return false;
     }
     if (actor->category != ACTORCAT_ENEMY && actor->category != ACTORCAT_BOSS) {
@@ -344,6 +353,7 @@ void Anchor::ResetEnemySyncState() {
     sKeyToActor.clear();
     sActorToKey.clear();
     sSuppressSendDamageForKey.clear();
+    sSentKnightDie.clear();
     sLastEnemySyncRoomNum = -1;
     sRoomChangeFrame = 0;
     sEnemyUpdateTickCounter = 0;
@@ -403,6 +413,11 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
 
     sSuppressSendDamageForKey.erase(key);
 
+    if (actor->id == ACTOR_EN_KNIGHT && reinterpret_cast<EnKnight*>(actor)->isDying != 0 &&
+        sSentKnightDie.insert(actor).second) {
+        SendPacket_EnemyKill(actor);
+    }
+
     if (IsHost()) {
         if (curHealth > 0) {
             auto deadIt = sSyncedEnemies.find(key);
@@ -439,11 +454,13 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
     }
 
     if (IsBossActor(actor)) {
-        if (synced.everAlive && synced.health < actor->colChkInfo.health) {
+        bool ignoreLowerPhaseHealth =
+            (actor->id == ACTOR_BOSS_07) && ((s16)actor->colChkInfo.health - (s16)synced.health > 16);
+        if (!ignoreLowerPhaseHealth && synced.everAlive && synced.health < actor->colChkInfo.health) {
             actor->colChkInfo.health = synced.health;
             tracker.lastHealth = synced.health;
         }
-        if (synced.dead || (synced.everAlive && synced.health == 0)) {
+        if (!ignoreLowerPhaseHealth && (synced.dead || (synced.everAlive && synced.health == 0))) {
             actor->colChkInfo.health = 0;
             synced.zeroHealthFrames++;
             if (synced.zeroHealthFrames == 1) {
@@ -489,8 +506,9 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
     }
 
     // If enemy has 0 health from Host and hasn't finished dying, clean it up even if Host stopped broadcasting
-    if (actor->id != ACTOR_EN_WIZ && synced.everAlive && tracker.everAlive && actor->colChkInfo.health == 0 &&
-        synced.health == 0) {
+    if (actor->id != ACTOR_EN_WIZ &&
+        !(actor->id == ACTOR_EN_IK && reinterpret_cast<EnIk*>(actor)->drawArmorFlags == 0) && synced.everAlive &&
+        tracker.everAlive && actor->colChkInfo.health == 0 && synced.health == 0) {
         synced.zeroHealthFrames++;
         if (synced.zeroHealthFrames == 1) {
             StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 10);
@@ -809,6 +827,11 @@ void Anchor::HandlePacket_EnemyDamage(nlohmann::json payload) {
     }
 
     s16 cur = actor->colChkInfo.health;
+    if ((actor->id == ACTOR_BOSS_07 || actor->id == ACTOR_EN_IK) &&
+        cur > static_cast<s16>(newHealth) + static_cast<s16>(damage) + 4) {
+        return;
+    }
+
     auto& tracker = sLocalEnemyTrackers[actor];
     tracker.initialized = true;
     tracker.everAlive = tracker.everAlive || (cur > 0);
@@ -899,7 +922,12 @@ void Anchor::HandlePacket_EnemyKill(nlohmann::json payload) {
     Actor* actor =
         FindMatchingEnemyActor(gPlayState, key, actorId, params, room, listIndex, homePos, worldPos, true);
     if (actor != nullptr) {
-        actor->colChkInfo.health = 0;
-        StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 99);
+        if (actor->id == ACTOR_EN_KNIGHT) {
+            sSentKnightDie.insert(actor);
+            reinterpret_cast<EnKnight*>(actor)->remoteDie = 1;
+        } else {
+            actor->colChkInfo.health = 0;
+            StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 99);
+        }
     }
 }

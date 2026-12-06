@@ -223,6 +223,11 @@ void func_80C187E4(BgLastBwall* this) {
 }
 
 void func_80C187F8(BgLastBwall* this, PlayState* play) {
+    if (Flags_GetSwitch(play, BGLASTBWALL_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        func_80C188C4(this, play);
+        return;
+    }
+
     if (this->colliderTris.base.acFlags & AC_HIT) {
         this->colliderTris.base.acFlags &= ~AC_HIT;
         Flags_SetSwitch(play, BGLASTBWALL_GET_SWITCH_FLAG(&this->dyna.actor));

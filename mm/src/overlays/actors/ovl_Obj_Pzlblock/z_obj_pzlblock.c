@@ -249,6 +249,24 @@ void func_809A3A48(ObjPzlblock* this) {
 void func_809A3A74(ObjPzlblock* this, PlayState* play) {
     s32 i;
     s32 sp20 = func_809A3448(this);
+    s32 rotZ = OBJPZLBLOCK_GET_ROTZ(&this->dyna.actor);
+    s32 dist = this->dyna.actor.home.rot.x & 0xF;
+
+    if ((dist != 0) && (rotZ < 4) && Flags_GetSwitch(play, OBJPZLBLOCK_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        if (rotZ == 0) {
+            this->dyna.actor.world.pos.x = this->dyna.actor.home.pos.x + (dist * 60);
+        } else if (rotZ == 1) {
+            this->dyna.actor.world.pos.x = this->dyna.actor.home.pos.x - (dist * 60);
+        } else if (rotZ == 2) {
+            this->dyna.actor.world.pos.z = this->dyna.actor.home.pos.z + (dist * 60);
+        } else if (rotZ == 3) {
+            this->dyna.actor.world.pos.z = this->dyna.actor.home.pos.z - (dist * 60);
+        }
+        GET_PLAYER(play)->stateFlags2 &= ~PLAYER_STATE2_10;
+        this->dyna.pushForce = 0.0f;
+        func_809A3D1C(this);
+        return;
+    }
 
     for (i = 0; i < ARRAY_COUNT(this->unk_16E); i++) {
         if (sp20 == i) {

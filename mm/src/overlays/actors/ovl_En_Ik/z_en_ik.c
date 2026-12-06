@@ -769,6 +769,12 @@ void EnIk_UpdateDamage(EnIk* this, PlayState* play) {
     if (this->actionFunc == EnIk_Idle) {
         return;
     }
+    if ((this->actor.colChkInfo.health == 0) && (this->actionFunc != EnIk_PlayCutscene) &&
+        (this->actionFunc != EnIk_Die)) {
+        this->drawArmorFlags = 1;
+        EnIk_SetupCutscene(this);
+        return;
+    }
     if (this->colliderTris.base.acFlags & AC_BOUNCED) {
         f32 endFrame = Animation_GetLastFrame(&gIronKnuckleBlockAnim) - 2.0f;
 

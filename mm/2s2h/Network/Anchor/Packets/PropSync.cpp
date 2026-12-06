@@ -4,6 +4,9 @@
 #include <libultraship/libultraship.h>
 #include <set>
 #include <map>
+#include <tuple>
+#include <unordered_set>
+#include <cmath>
 
 extern "C" {
 #include "macros.h"
@@ -16,6 +19,10 @@ extern "C" {
 #include "overlays/actors/ovl_Bg_Icicle/z_bg_icicle.h"
 #include "overlays/actors/ovl_En_Okuta/z_en_okuta.h"
 #include "overlays/actors/ovl_En_Slime/z_en_slime.h"
+#include "overlays/actors/ovl_Bg_F40_Switch/z_bg_f40_switch.h"
+#include "overlays/actors/ovl_Bg_Ikana_Dharma/z_bg_ikana_dharma.h"
+#include "overlays/actors/ovl_Bg_Ikana_Mirror/z_bg_ikana_mirror.h"
+#include "overlays/actors/ovl_Boss_06/z_boss_06.h"
 extern PlayState* gPlayState;
 }
 
@@ -35,6 +42,21 @@ static std::map<const Actor*, u8> sBgIcicleSentState;
 static std::set<const Actor*> sFrozenEnemies;
 static std::map<const Actor*, Vec3f> sIceblockLastPos;
 static std::set<const Actor*> sSyncedIcefloes;
+static std::map<const Actor*, bool> sF40SwitchLocalPressed;
+using F40SwitchKey = std::tuple<s16, s32, s32, s32>;
+static std::map<F40SwitchKey, std::unordered_set<uint32_t>> sF40SwitchRemotePressers;
+static std::set<const Actor*> sIkanaDharmaTriggered;
+struct IkanaMirrorSyncState {
+    s16 lastCharge = 0;
+    s8 lastEmitting = 0;
+};
+static std::map<const Actor*, IkanaMirrorSyncState> sIkanaMirrorState;
+static std::set<const Actor*> sBoss06CurtainBurned;
+
+static F40SwitchKey MakeF40SwitchKey(s16 sceneId, const Vec3f& homePos) {
+    return std::make_tuple(sceneId, static_cast<s32>(std::lround(homePos.x)), static_cast<s32>(std::lround(homePos.y)),
+                           static_cast<s32>(std::lround(homePos.z)));
+}
 
 static Actor* FindPropByHomePos(s32 category, s16 actorId, const Vec3f& homePos) {
     if (gPlayState == nullptr) {
@@ -65,6 +87,11 @@ void Anchor::ResetPropSyncState() {
     sFrozenEnemies.clear();
     sIceblockLastPos.clear();
     sSyncedIcefloes.clear();
+    sF40SwitchLocalPressed.clear();
+    sF40SwitchRemotePressers.clear();
+    sIkanaDharmaTriggered.clear();
+    sIkanaMirrorState.clear();
+    sBoss06CurtainBurned.clear();
 }
 
 void Anchor::OnBeehiveActorUpdate(Actor* actor) {
@@ -632,5 +659,272 @@ void Anchor::HandlePacket_IcefloeSync(nlohmann::json payload) {
         if (spawned != nullptr) {
             sSyncedIcefloes.insert(spawned);
         }
+    }
+}
+
+void Anchor::OnF40SwitchActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BG_F40_SWITCH) {
+        return;
+    }
+
+    BgF40Switch* sw = reinterpret_cast<BgF40Switch*>(actor);
+    bool localPressed = DynaPolyActor_IsSwitchPressed(&sw->dyna) != 0;
+
+    auto it = sF40SwitchLocalPressed.find(actor);
+    if (it == sF40SwitchLocalPressed.end()) {
+        sF40SwitchLocalPressed[actor] = localPressed;
+        if (localPressed) {
+            SendPacket_F40SwitchSync(actor, true);
+        }
+    } else if (it->second != localPressed) {
+        it->second = localPressed;
+        SendPacket_F40SwitchSync(actor, localPressed);
+    }
+
+    F40SwitchKey key = MakeF40SwitchKey(gPlayState->sceneId, actor->home.pos);
+    auto pressIt = sF40SwitchRemotePressers.find(key);
+    if (pressIt != sF40SwitchRemotePressers.end()) {
+        for (auto cidIt = pressIt->second.begin(); cidIt != pressIt->second.end();) {
+            auto clientIt = clients.find(*cidIt);
+            if (clientIt == clients.end() || !clientIt->second.online || !clientIt->second.isSaveLoaded ||
+                clientIt->second.sceneId != gPlayState->sceneId) {
+                cidIt = pressIt->second.erase(cidIt);
+            } else {
+                ++cidIt;
+            }
+        }
+        sw->remotePressed = pressIt->second.empty() ? 0 : 1;
+    } else {
+        sw->remotePressed = 0;
+    }
+}
+
+void Anchor::SendPacket_F40SwitchSync(Actor* actor, bool pressed) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = F40_SWITCH_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+    payload["pressed"] = pressed;
+    payload["clientId"] = ownClientId;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_F40SwitchSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    bool pressed = payload.value("pressed", false);
+    uint32_t clientId = payload.value("clientId", static_cast<uint32_t>(0));
+    if (clientId == 0 || clientId == ownClientId) {
+        return;
+    }
+
+    F40SwitchKey key = MakeF40SwitchKey(sceneId, homePos);
+    auto& pressers = sF40SwitchRemotePressers[key];
+    if (pressed) {
+        pressers.insert(clientId);
+    } else {
+        pressers.erase(clientId);
+    }
+
+    Actor* actor = FindPropByHomePos(ACTORCAT_SWITCH, ACTOR_BG_F40_SWITCH, homePos);
+    if (actor != nullptr) {
+        BgF40Switch* sw = reinterpret_cast<BgF40Switch*>(actor);
+        sw->remotePressed = pressers.empty() ? 0 : 1;
+    }
+}
+
+void Anchor::OnIkanaDharmaActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BG_IKANA_DHARMA) {
+        return;
+    }
+
+    BgIkanaDharma* dharma = reinterpret_cast<BgIkanaDharma*>(actor);
+    if (dharma->remoteBreak == 0 && (actor->speed > 0.0f || actor->scale.y < 0.099f) &&
+        sIkanaDharmaTriggered.insert(actor).second) {
+        SendPacket_IkanaDharmaSync(actor);
+    }
+}
+
+void Anchor::SendPacket_IkanaDharmaSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = IKANA_DHARMA_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_IkanaDharmaSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    Actor* actor = FindPropByHomePos(ACTORCAT_BG, ACTOR_BG_IKANA_DHARMA, homePos);
+    if (actor != nullptr) {
+        BgIkanaDharma* dharma = reinterpret_cast<BgIkanaDharma*>(actor);
+        sIkanaDharmaTriggered.insert(actor);
+        dharma->remoteBreak = 1;
+    }
+}
+
+void Anchor::OnIkanaMirrorActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BG_IKANA_MIRROR) {
+        return;
+    }
+
+    BgIkanaMirror* mirror = reinterpret_cast<BgIkanaMirror*>(actor);
+    auto& prev = sIkanaMirrorState[actor];
+    bool justStartedCharging = (prev.lastCharge == 0 && mirror->lightRayCharge > 0);
+    bool justStartedEmitting = (prev.lastEmitting == 0 && mirror->isEmittingLight > 0);
+
+    if (justStartedCharging || justStartedEmitting) {
+        SendPacket_IkanaMirrorSync(actor, mirror->lightRayCharge, mirror->isEmittingLight > 0);
+    }
+
+    prev.lastCharge = mirror->lightRayCharge;
+    prev.lastEmitting = mirror->isEmittingLight;
+}
+
+void Anchor::SendPacket_IkanaMirrorSync(Actor* actor, s16 charge, bool emitting) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = IKANA_MIRROR_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+    payload["charge"] = charge;
+    payload["emitting"] = emitting;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_IkanaMirrorSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    s16 charge = payload.value("charge", static_cast<s16>(0));
+    bool emitting = payload.value("emitting", false);
+
+    Actor* actor = FindPropByHomePos(ACTORCAT_PROP, ACTOR_BG_IKANA_MIRROR, homePos);
+    if (actor != nullptr) {
+        BgIkanaMirror* mirror = reinterpret_cast<BgIkanaMirror*>(actor);
+        if (charge > mirror->lightRayCharge) {
+            mirror->lightRayCharge = charge;
+        }
+        if (emitting && mirror->isEmittingLight == 0) {
+            mirror->isEmittingLight = 1;
+        }
+        sIkanaMirrorState[actor].lastCharge = mirror->lightRayCharge;
+        sIkanaMirrorState[actor].lastEmitting = mirror->isEmittingLight;
+    }
+}
+
+void Anchor::OnBoss06ActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BOSS_06) {
+        return;
+    }
+
+    Boss06* boss06 = reinterpret_cast<Boss06*>(actor);
+    if (boss06->remoteBurn == 0 && (boss06->csState > 0 || (boss06->drawFlags == 2)) &&
+        sBoss06CurtainBurned.insert(actor).second) {
+        SendPacket_Boss06CurtainSync(actor);
+    }
+}
+
+void Anchor::SendPacket_Boss06CurtainSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = BOSS06_CURTAIN_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["pr"] = actor->params;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_Boss06CurtainSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    s16 params = payload.value("pr", static_cast<s16>(0));
+    Actor* actor = gPlayState->actorCtx.actorLists[ACTORCAT_BOSS].first;
+    while (actor != nullptr) {
+        if (actor->update != nullptr && actor->id == ACTOR_BOSS_06 && actor->params == params) {
+            Boss06* boss06 = reinterpret_cast<Boss06*>(actor);
+            sBoss06CurtainBurned.insert(actor);
+            if (boss06->csState == 0 && boss06->drawFlags != 2) {
+                boss06->remoteBurn = 1;
+            }
+            break;
+        }
+        actor = actor->next;
     }
 }

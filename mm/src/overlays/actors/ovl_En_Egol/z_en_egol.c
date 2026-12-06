@@ -1214,6 +1214,17 @@ void EnEgol_Update(Actor* thisx, PlayState* play) {
     Player* player = GET_PLAYER(play);
     s32 pad;
 
+    if (this->action < EYEGORE_ACTION_DYING) {
+        if ((this->switchFlag > SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag)) {
+            Actor_Kill(&this->actor);
+            return;
+        }
+        if ((this->actor.colChkInfo.health == 0) && (this->actionFunc != EnEgol_Damaged) &&
+            (this->actionFunc != EnEgol_StartDeathCutscene) && (this->actionFunc != EnEgol_Death)) {
+            EnEgol_SetupDamaged(this);
+        }
+    }
+
     if (!((this->action == EYEGORE_ACTION_PUNCH) || (this->action == EYEGORE_ACTION_RETREAT) ||
           (this->action >= EYEGORE_ACTION_DYING))) {
         s16 angleToFacing = this->actor.shape.rot.y - this->actor.yawTowardsPlayer;

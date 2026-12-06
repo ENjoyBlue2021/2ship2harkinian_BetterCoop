@@ -1595,6 +1595,7 @@ void EnKnight_FallOver(EnKnight* this, PlayState* play) {
 
 void EnKnight_SetupDie(EnKnight* this, PlayState* play) {
     this->actionFunc = EnKnight_Die;
+    this->isDying = 1;
     this->timers[2] = 50;
     this->drawDmgEffState = KNIGHT_DMGEFF_STATE_20;
 
@@ -3601,6 +3602,11 @@ void EnKnight_Update(Actor* thisx, PlayState* play) {
     }
 
     this->inCurtainReaction = false;
+
+    if (this->remoteDie && (this->actionFunc != EnKnight_Die) && (this->actionFunc != EnKnight_Dead)) {
+        this->remoteDie = 0;
+        EnKnight_SetupDie(this, play);
+    }
 
     if (this == sIgosInstance) {
         Actor* findMirRay;

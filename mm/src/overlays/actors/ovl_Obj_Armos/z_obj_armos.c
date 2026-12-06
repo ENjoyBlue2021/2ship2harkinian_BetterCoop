@@ -237,6 +237,24 @@ void func_809A54B4(ObjArmos* this) {
 void func_809A54E0(ObjArmos* this, PlayState* play) {
     s32 i;
     s32 sp20 = func_809A4E68(this);
+    s32 rotZ = OBJARMOS_GET_ROTZ_7(&this->dyna.actor);
+    s32 dist = OBJARMOS_GET_ROTX_F(&this->dyna.actor);
+
+    if ((dist != 0) && (rotZ <= OBJARMOS_ROT_7_3) && Flags_GetSwitch(play, OBJARMOS_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        if (rotZ == OBJARMOS_ROT_7_0) {
+            this->dyna.actor.world.pos.x = this->dyna.actor.home.pos.x + (dist * 60);
+        } else if (rotZ == OBJARMOS_ROT_7_1) {
+            this->dyna.actor.world.pos.x = this->dyna.actor.home.pos.x - (dist * 60);
+        } else if (rotZ == OBJARMOS_ROT_7_2) {
+            this->dyna.actor.world.pos.z = this->dyna.actor.home.pos.z + (dist * 60);
+        } else if (rotZ == OBJARMOS_ROT_7_3) {
+            this->dyna.actor.world.pos.z = this->dyna.actor.home.pos.z - (dist * 60);
+        }
+        GET_PLAYER(play)->stateFlags2 &= ~PLAYER_STATE2_10;
+        this->dyna.pushForce = 0.0f;
+        func_809A57D8(this);
+        return;
+    }
 
     for (i = 0; i < ARRAY_COUNT(this->unk_266); i++) {
         if (sp20 == i) {

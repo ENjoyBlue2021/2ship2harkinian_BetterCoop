@@ -1158,6 +1158,17 @@ void EnBigpo_Update(Actor* thisx, PlayState* play) {
     s32 pad;
     ColliderCylinder* thisCollider;
 
+    if (this->actor.category == ACTORCAT_ENEMY) {
+        if ((this->switchFlag != BIG_POE_SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag)) {
+            Actor_Kill(&this->actor);
+            return;
+        }
+        if ((this->actor.colChkInfo.health == 0) && (this->actionFunc != EnBigpo_CheckHealth) &&
+            (this->actionFunc != EnBigpo_BurnAwayDeath)) {
+            EnBigpo_SetupDeath(this);
+        }
+    }
+
     if (CHECK_FLAG_ALL(this->actor.flags, ACTOR_FLAG_HOOKSHOT_ATTACHED)) {
         this->hoverHeightCycleTimer = 0;
         this->savedHeight = this->actor.world.pos.y;
