@@ -1991,7 +1991,7 @@ static void BossRushPedestal_Init(Actor* actor, PlayState* play) {
 
     if (state->unlocked && state->objectSlot > OBJECT_SLOT_NONE && enc.skel != nullptr && enc.anim != nullptr &&
         enc.limbCount > 0 && enc.limbCount <= kMaxPedestalLimbs) {
-        gSegments[6] = OS_K0_TO_PHYSICAL(play->objectCtx.slots[state->objectSlot].segment);
+        gSegments[6] = (uintptr_t)OS_K0_TO_PHYSICAL(play->objectCtx.slots[state->objectSlot].segment);
         if (enc.statueKind == StatueDrawKind::RIGID_SKEL ||
             enc.statueKind == StatueDrawKind::TWINMOLD_RIGID_SKEL ||
             enc.statueKind == StatueDrawKind::ARMOS_RIGID_SKEL) {
@@ -2038,7 +2038,7 @@ static void BossRushPedestal_Update(Actor* actor, PlayState* play) {
     }
 
     if (st->skelInitialized && st->objectSlot > OBJECT_SLOT_NONE) {
-        gSegments[6] = OS_K0_TO_PHYSICAL(play->objectCtx.slots[st->objectSlot].segment);
+        gSegments[6] = (uintptr_t)OS_K0_TO_PHYSICAL(play->objectCtx.slots[st->objectSlot].segment);
         SkelAnime_Update(&st->skelAnime);
     }
 
@@ -2092,7 +2092,7 @@ static void DrawPedestalStatue(PlayState* play, PedestalState* st, const Encount
     }
 
     void* objSeg = play->objectCtx.slots[st->objectSlot].segment;
-    gSegments[6] = OS_K0_TO_PHYSICAL(objSeg);
+    gSegments[6] = (uintptr_t)OS_K0_TO_PHYSICAL(objSeg);
 
     Matrix_Push();
     Matrix_Translate(actor->world.pos.x, actor->world.pos.y + 41.0f + enc.statueYOffset, actor->world.pos.z, MTXMODE_NEW);
