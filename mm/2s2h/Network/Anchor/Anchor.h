@@ -130,6 +130,7 @@ class Anchor : public Network {
     void HandlePacket_IkanaDharmaSync(nlohmann::json payload);
     void HandlePacket_IkanaMirrorSync(nlohmann::json payload);
     void HandlePacket_Boss06CurtainSync(nlohmann::json payload);
+    void HandlePacket_BossRushWarp(nlohmann::json payload);
     void HandlePacket_UnsetFlag(nlohmann::json payload);
     void HandlePacket_UpdateClientState(nlohmann::json payload);
     void HandlePacket_UpdateDungeonItems(nlohmann::json payload);
@@ -182,6 +183,7 @@ class Anchor : public Network {
     inline static const std::string IKANA_DHARMA_SYNC = "IKANA_DHARMA_SYNC";
     inline static const std::string IKANA_MIRROR_SYNC = "IKANA_MIRROR_SYNC";
     inline static const std::string BOSS06_CURTAIN_SYNC = "BOSS06_CURTAIN_SYNC";
+    inline static const std::string BOSS_RUSH_WARP = "BOSS_RUSH_WARP";
     inline static const std::string UNSET_FLAG = "UNSET_FLAG";
     inline static const std::string UPDATE_CLIENT_STATE = "UPDATE_CLIENT_STATE";
     inline static const std::string UPDATE_DUNGEON_ITEMS = "UPDATE_DUNGEON_ITEMS";
@@ -270,6 +272,7 @@ class Anchor : public Network {
     void SendPacket_IkanaDharmaSync(Actor* actor);
     void SendPacket_IkanaMirrorSync(Actor* actor, s16 charge, bool emitting);
     void SendPacket_Boss06CurtainSync(Actor* actor);
+    void SendPacket_BossRushWarp(const std::string& action, int encounterId, s16 fromSceneId);
     void SendPacket_UnsetFlag(s16 sceneId, s16 flagType, s16 flag);
     void SendPacket_UpdateClientState();
     void SendPacket_UpdateDungeonItems(u16 mapIndex);

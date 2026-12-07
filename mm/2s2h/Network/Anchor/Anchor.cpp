@@ -1,4 +1,5 @@
 #include "Anchor.h"
+#include "2s2h/Enhancements/Gameplay/BossRush.h"
 #include <nlohmann/json.hpp>
 #include <libultraship/libultraship.h>
 #include "2s2h/GameInteractor/GameInteractor.h"
@@ -171,6 +172,8 @@ void Anchor::ProcessIncomingPacket(nlohmann::json payload) {
         HandlePacket_IkanaMirrorSync(payload);
     else if (packetType == BOSS06_CURTAIN_SYNC)
         HandlePacket_Boss06CurtainSync(payload);
+    else if (packetType == BOSS_RUSH_WARP)
+        HandlePacket_BossRushWarp(payload);
     else if (packetType == UNSET_FLAG)
         HandlePacket_UnsetFlag(payload);
     else if (packetType == UPDATE_CLIENT_STATE)
@@ -437,4 +440,34 @@ bool Anchor::IsSaveLoaded() {
 
 bool Anchor::IsHost() const {
     return lanServer.IsRunning() || (ownClientId != 0 && ownClientId == roomState.ownerClientId);
+}
+
+void Anchor::SendPacket_BossRushWarp(const std::string& action, int encounterId, s16 fromSceneId) {
+    if (!IsSaveLoaded() || !isConnected) {
+        return;
+    }
+
+    for (auto& [clientId, client] : clients) {
+        if (client.self || !client.online || !client.isSaveLoaded || client.sceneId != fromSceneId) {
+            continue;
+        }
+        nlohmann::json payload;
+        payload["type"] = BOSS_RUSH_WARP;
+        payload["targetClientId"] = clientId;
+        payload["action"] = action;
+        payload["encounterId"] = encounterId;
+        payload["fromSceneId"] = fromSceneId;
+        QueueOutgoingPacket(payload);
+    }
+}
+
+void Anchor::HandlePacket_BossRushWarp(nlohmann::json payload) {
+    if (!IsSaveLoaded()) {
+        return;
+    }
+
+    std::string action = payload.value("action", "");
+    int encounterId = payload.value("encounterId", -1);
+    s16 fromSceneId = payload.value("fromSceneId", static_cast<s16>(SCENE_MAX));
+    BossRush::HandleCoopWarp(action, encounterId, fromSceneId);
 }
