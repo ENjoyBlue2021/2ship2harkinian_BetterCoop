@@ -200,11 +200,16 @@ void BgKin2Picture_SetupWait(BgKin2Picture* this) {
 }
 
 void BgKin2Picture_Wait(BgKin2Picture* this, PlayState* play) {
-    // hit by projectile
-    if (this->colliderTris.base.acFlags & AC_HIT) {
+    // hit by projectile or triggered remotely by co-op partner
+    if ((this->colliderTris.base.acFlags & AC_HIT) || (this->remoteFall != 0)) {
         this->colliderTris.base.acFlags &= ~AC_HIT;
-        CutsceneManager_Queue(this->dyna.actor.csId);
-        BgKin2Picture_SetupPlayCutscene(this);
+        this->fallTriggered = 1;
+        if (this->remoteFall != 0) {
+            BgKin2Picture_SetupShiver(this);
+        } else {
+            CutsceneManager_Queue(this->dyna.actor.csId);
+            BgKin2Picture_SetupPlayCutscene(this);
+        }
     } else { // Gold Skulltula can be heard behind Skullkid's painting.
         if (this->skulltulaNoiseTimer >= 0) {
             if (this->skulltulaNoiseTimer == 0) {

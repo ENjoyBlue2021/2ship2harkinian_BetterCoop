@@ -172,6 +172,22 @@ void Anchor::ProcessIncomingPacket(nlohmann::json payload) {
         HandlePacket_IkanaMirrorSync(payload);
     else if (packetType == BOSS06_CURTAIN_SYNC)
         HandlePacket_Boss06CurtainSync(payload);
+    else if (packetType == BOSS_HAKUGIN_UNFREEZE_SYNC)
+        HandlePacket_BossHakuginUnfreezeSync(payload);
+    else if (packetType == BOSS03_STUN_SYNC)
+        HandlePacket_Boss03StunSync(payload);
+    else if (packetType == TG_SW_SYNC)
+        HandlePacket_TgSwSync(payload);
+    else if (packetType == CONTAINER_BREAK_SYNC)
+        HandlePacket_ContainerBreakSync(payload);
+    else if (packetType == KIN2_PICTURE_SYNC)
+        HandlePacket_Kin2PictureSync(payload);
+    else if (packetType == KIN2_SHELF_SYNC)
+        HandlePacket_Kin2ShelfSync(payload);
+    else if (packetType == KIN2_FENCE_SYNC)
+        HandlePacket_Kin2FenceSync(payload);
+    else if (packetType == SPIDERWEB_SYNC)
+        HandlePacket_SpiderwebSync(payload);
     else if (packetType == BOSS_RUSH_WARP)
         HandlePacket_BossRushWarp(payload);
     else if (packetType == UNSET_FLAG)
@@ -251,6 +267,26 @@ void Anchor::RegisterHooks() {
 
     COND_ID_HOOK(OnActorUpdate, ACTOR_BOSS_06, isConnected, [&](Actor* actor) { OnBoss06ActorUpdate(actor); });
 
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BOSS_HAKUGIN, isConnected, [&](Actor* actor) { OnBossHakuginActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BOSS_03, isConnected, [&](Actor* actor) { OnBoss03ActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_KIBAKO2, isConnected, [&](Actor* actor) { OnContainerActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_TARU, isConnected, [&](Actor* actor) { OnContainerActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_TSUBO, isConnected, [&](Actor* actor) { OnContainerActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_KIN2_PICTURE, isConnected, [&](Actor* actor) { OnBgKin2PictureActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_KIN2_SHELF, isConnected, [&](Actor* actor) { OnBgKin2ShelfActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_KIN2_FENCE, isConnected, [&](Actor* actor) { OnBgKin2FenceActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_OBJ_SPIDERTENT, isConnected, [&](Actor* actor) { OnSpiderwebActorUpdate(actor); });
+
+    COND_ID_HOOK(OnActorUpdate, ACTOR_BG_SPDWEB, isConnected, [&](Actor* actor) { OnSpiderwebActorUpdate(actor); });
+
     COND_HOOK(OnActorKill, isConnected, [&](Actor* actor) {
         OnEnemyActorKill(actor);
         OnBeehiveActorKill(actor);
@@ -258,6 +294,8 @@ void Anchor::RegisterHooks() {
         OnBigicicleActorKill(actor);
         OnBgIcicleActorKill(actor);
         OnIceBlockActorKill(actor);
+        OnTgSwActorKill(actor);
+        OnContainerActorKill(actor);
     });
 
     COND_HOOK(OnPlayerSfx, isConnected, [&](u16 sfxId) { SendPacket_PlayerSfx(sfxId); });

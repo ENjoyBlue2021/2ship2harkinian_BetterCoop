@@ -271,6 +271,13 @@ s32 func_80B9BF7C(ObjTaru* this) {
 }
 
 void func_80B9C07C(ObjTaru* this, PlayState* play) {
+    if (OBJ_TARU_GET_80(&this->dyna.actor) && Flags_GetSwitch(play, OBJ_TARU_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        func_80B9B9C8(this, play);
+        SoundSource_PlaySfxAtFixedWorldPos(play, &this->dyna.actor.world.pos, 0x14, NA_SE_EV_WOODBOX_BREAK);
+        Actor_Kill(&this->dyna.actor);
+        return;
+    }
+
     if (func_80B9BF7C(this)) {
         if (!OBJ_TARU_GET_80(&this->dyna.actor)) {
             func_80B9B74C(this, play);

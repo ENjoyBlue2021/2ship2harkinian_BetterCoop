@@ -23,6 +23,17 @@ extern "C" {
 #include "overlays/actors/ovl_Bg_Ikana_Dharma/z_bg_ikana_dharma.h"
 #include "overlays/actors/ovl_Bg_Ikana_Mirror/z_bg_ikana_mirror.h"
 #include "overlays/actors/ovl_Boss_06/z_boss_06.h"
+#include "overlays/actors/ovl_Boss_Hakugin/z_boss_hakugin.h"
+#include "overlays/actors/ovl_Boss_03/z_boss_03.h"
+#include "overlays/actors/ovl_TG_Sw/z_tg_sw.h"
+#include "overlays/actors/ovl_Obj_Kibako2/z_obj_kibako2.h"
+#include "overlays/actors/ovl_Obj_Taru/z_obj_taru.h"
+#include "overlays/actors/ovl_Obj_Tsubo/z_obj_tsubo.h"
+#include "overlays/actors/ovl_Bg_Kin2_Picture/z_bg_kin2_picture.h"
+#include "overlays/actors/ovl_Bg_Kin2_Shelf/z_bg_kin2_shelf.h"
+#include "overlays/actors/ovl_Bg_Kin2_Fence/z_bg_kin2_fence.h"
+#include "overlays/actors/ovl_Obj_Spidertent/z_obj_spidertent.h"
+#include "overlays/actors/ovl_Bg_Spdweb/z_bg_spdweb.h"
 extern PlayState* gPlayState;
 }
 
@@ -52,6 +63,14 @@ struct IkanaMirrorSyncState {
 };
 static std::map<const Actor*, IkanaMirrorSyncState> sIkanaMirrorState;
 static std::set<const Actor*> sBoss06CurtainBurned;
+static std::set<const Actor*> sBossHakuginUnfrozen;
+static std::map<const Actor*, u8> sBoss03LastStunSeq;
+static std::set<const Actor*> sContainerBreakSent;
+static std::set<const Actor*> sKin2PictureTriggered;
+static std::map<const Actor*, Vec3f> sKin2ShelfLastPos;
+static std::map<const Actor*, u8> sKin2FenceLastHitSeq;
+static std::set<uint32_t> sKin2FenceOrderSentToClients;
+static std::set<const Actor*> sSpiderwebBurned;
 
 static F40SwitchKey MakeF40SwitchKey(s16 sceneId, const Vec3f& homePos) {
     return std::make_tuple(sceneId, static_cast<s32>(std::lround(homePos.x)), static_cast<s32>(std::lround(homePos.y)),
@@ -92,6 +111,14 @@ void Anchor::ResetPropSyncState() {
     sIkanaDharmaTriggered.clear();
     sIkanaMirrorState.clear();
     sBoss06CurtainBurned.clear();
+    sBossHakuginUnfrozen.clear();
+    sBoss03LastStunSeq.clear();
+    sContainerBreakSent.clear();
+    sKin2PictureTriggered.clear();
+    sKin2ShelfLastPos.clear();
+    sKin2FenceLastHitSeq.clear();
+    sKin2FenceOrderSentToClients.clear();
+    sSpiderwebBurned.clear();
 }
 
 void Anchor::OnBeehiveActorUpdate(Actor* actor) {
@@ -926,5 +953,597 @@ void Anchor::HandlePacket_Boss06CurtainSync(nlohmann::json payload) {
             break;
         }
         actor = actor->next;
+    }
+}
+
+void Anchor::OnBossHakuginActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BOSS_HAKUGIN) {
+        return;
+    }
+
+    BossHakugin* goht = reinterpret_cast<BossHakugin*>(actor);
+    if (goht->remoteUnfreeze == 0 && goht->isUnfrozen != 0 && sBossHakuginUnfrozen.insert(actor).second) {
+        SendPacket_BossHakuginUnfreezeSync(actor);
+    }
+}
+
+void Anchor::SendPacket_BossHakuginUnfreezeSync(Actor* actor) {
+    if (!IsSaveLoaded() || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = BOSS_HAKUGIN_UNFREEZE_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_BossHakuginUnfreezeSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Actor* actor = gPlayState->actorCtx.actorLists[ACTORCAT_BOSS].first;
+    while (actor != nullptr) {
+        if (actor->update != nullptr && actor->id == ACTOR_BOSS_HAKUGIN) {
+            BossHakugin* goht = reinterpret_cast<BossHakugin*>(actor);
+            sBossHakuginUnfrozen.insert(actor);
+            if (goht->isUnfrozen == 0) {
+                goht->remoteUnfreeze = 1;
+            }
+            break;
+        }
+        actor = actor->next;
+    }
+}
+
+void Anchor::OnBoss03ActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || gPlayState == nullptr || actor == nullptr || actor->id != ACTOR_BOSS_03 ||
+        actor->params == GYORG_PARAM_SEAWEED) {
+        return;
+    }
+
+    Boss03* gyorg = reinterpret_cast<Boss03*>(actor);
+    u8& lastSeq = sBoss03LastStunSeq[actor];
+    if (gyorg->localStunSeq != lastSeq) {
+        lastSeq = gyorg->localStunSeq;
+        SendPacket_Boss03StunSync(actor);
+    }
+}
+
+void Anchor::SendPacket_Boss03StunSync(Actor* actor) {
+    if (!IsSaveLoaded() || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = BOSS03_STUN_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_Boss03StunSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Actor* actor = gPlayState->actorCtx.actorLists[ACTORCAT_BOSS].first;
+    while (actor != nullptr) {
+        if (actor->update != nullptr && actor->id == ACTOR_BOSS_03 && actor->params != GYORG_PARAM_SEAWEED) {
+            Boss03* gyorg = reinterpret_cast<Boss03*>(actor);
+            gyorg->remoteStun = 1;
+            break;
+        }
+        actor = actor->next;
+    }
+}
+
+void Anchor::OnTgSwActorKill(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_TG_SW) {
+        return;
+    }
+
+    TGSw* tgSw = reinterpret_cast<TGSw*>(actor);
+    if (tgSw->remoteTrigger == 0) {
+        SendPacket_TgSwSync(actor);
+    }
+}
+
+void Anchor::SendPacket_TgSwSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = TG_SW_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+    payload["pr"] = actor->params;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_TgSwSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    s16 params = payload.value("pr", static_cast<s16>(0));
+
+    Actor* actor = gPlayState->actorCtx.actorLists[ACTORCAT_PROP].first;
+    while (actor != nullptr) {
+        if (actor->update != nullptr && actor->id == ACTOR_TG_SW && actor->params == params) {
+            f32 dx = actor->home.pos.x - homePos.x;
+            f32 dy = actor->home.pos.y - homePos.y;
+            f32 dz = actor->home.pos.z - homePos.z;
+            if (((dx * dx) + (dy * dy) + (dz * dz)) < (25.0f * 25.0f)) {
+                reinterpret_cast<TGSw*>(actor)->remoteTrigger = 1;
+                return;
+            }
+        }
+        actor = actor->next;
+    }
+}
+
+void Anchor::OnContainerActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    if (actor->id == ACTOR_OBJ_KIBAKO2) {
+        ObjKibako2* crate = reinterpret_cast<ObjKibako2*>(actor);
+        if (crate->remoteBreak == 0 && actor->draw == nullptr && sContainerBreakSent.insert(actor).second) {
+            SendPacket_ContainerBreakSync(actor);
+        }
+    } else if (actor->id == ACTOR_OBJ_TARU) {
+        ObjTaru* barrel = reinterpret_cast<ObjTaru*>(actor);
+        if (!OBJ_TARU_GET_80(actor) && barrel->remoteBreak == 0 && actor->draw == nullptr &&
+            sContainerBreakSent.insert(actor).second) {
+            SendPacket_ContainerBreakSync(actor);
+        }
+    } else if (actor->id == ACTOR_OBJ_TSUBO) {
+        ObjTsubo* pot = reinterpret_cast<ObjTsubo*>(actor);
+        if (pot->remoteBreak == 0 && pot->specialTriggered != 0 && sContainerBreakSent.insert(actor).second) {
+            SendPacket_ContainerBreakSync(actor);
+        }
+    }
+}
+
+void Anchor::OnContainerActorKill(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    if (actor->id != ACTOR_OBJ_KIBAKO2 && actor->id != ACTOR_OBJ_TARU && actor->id != ACTOR_OBJ_TSUBO) {
+        return;
+    }
+
+    if (sContainerBreakSent.erase(actor) > 0) {
+        return;
+    }
+
+    if (actor->id == ACTOR_OBJ_KIBAKO2) {
+        if (reinterpret_cast<ObjKibako2*>(actor)->remoteBreak == 0) {
+            SendPacket_ContainerBreakSync(actor);
+        }
+    } else if (actor->id == ACTOR_OBJ_TARU) {
+        if (!OBJ_TARU_GET_80(actor) && reinterpret_cast<ObjTaru*>(actor)->remoteBreak == 0) {
+            SendPacket_ContainerBreakSync(actor);
+        }
+    } else if (actor->id == ACTOR_OBJ_TSUBO) {
+        ObjTsubo* pot = reinterpret_cast<ObjTsubo*>(actor);
+        if (pot->remoteBreak == 0 && (pot->specialTriggered != 0 || OBJ_TSUBO_ZROT(actor) == 1 || OBJ_TSUBO_ZROT(actor) == 2)) {
+            SendPacket_ContainerBreakSync(actor);
+        }
+    }
+}
+
+void Anchor::SendPacket_ContainerBreakSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = CONTAINER_BREAK_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["id"] = actor->id;
+    payload["home"] = actor->home.pos;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_ContainerBreakSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    s16 actorId = payload.value("id", static_cast<s16>(0));
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+
+    if (actorId == ACTOR_OBJ_KIBAKO2) {
+        Actor* actor = FindPropByHomePos(ACTORCAT_BG, ACTOR_OBJ_KIBAKO2, homePos);
+        if (actor != nullptr) {
+            ObjKibako2* crate = reinterpret_cast<ObjKibako2*>(actor);
+            if (crate->remoteBreak == 0) {
+                crate->remoteBreak = 1;
+                sContainerBreakSent.insert(actor);
+                actor->home.rot.z = 1;
+            }
+        }
+    } else if (actorId == ACTOR_OBJ_TARU) {
+        Actor* actor = FindPropByHomePos(ACTORCAT_BG, ACTOR_OBJ_TARU, homePos);
+        if (actor != nullptr) {
+            ObjTaru* barrel = reinterpret_cast<ObjTaru*>(actor);
+            if (barrel->remoteBreak == 0) {
+                barrel->remoteBreak = 1;
+                sContainerBreakSent.insert(actor);
+                actor->home.rot.z = 1;
+            }
+        }
+    } else if (actorId == ACTOR_OBJ_TSUBO) {
+        Actor* actor = FindPropByHomePos(ACTORCAT_PROP, ACTOR_OBJ_TSUBO, homePos);
+        if (actor != nullptr) {
+            ObjTsubo* pot = reinterpret_cast<ObjTsubo*>(actor);
+            if (pot->remoteBreak == 0) {
+                pot->remoteBreak = 1;
+                sContainerBreakSent.insert(actor);
+                pot->unk_19B = 1;
+            }
+        }
+    }
+}
+
+void Anchor::OnBgKin2PictureActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BG_KIN2_PICTURE) {
+        return;
+    }
+
+    BgKin2Picture* pic = reinterpret_cast<BgKin2Picture*>(actor);
+    if (pic->remoteFall == 0 && pic->fallTriggered != 0 && sKin2PictureTriggered.insert(actor).second) {
+        SendPacket_Kin2PictureSync(actor);
+    }
+}
+
+void Anchor::SendPacket_Kin2PictureSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = KIN2_PICTURE_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_Kin2PictureSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    Actor* actor = FindPropByHomePos(ACTORCAT_PROP, ACTOR_BG_KIN2_PICTURE, homePos);
+    if (actor != nullptr) {
+        BgKin2Picture* pic = reinterpret_cast<BgKin2Picture*>(actor);
+        if (pic->remoteFall == 0 && pic->fallTriggered == 0) {
+            pic->remoteFall = 1;
+            sKin2PictureTriggered.insert(actor);
+        }
+    }
+}
+
+void Anchor::OnBgKin2ShelfActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BG_KIN2_SHELF) {
+        return;
+    }
+
+    auto it = sKin2ShelfLastPos.find(actor);
+    if (it == sKin2ShelfLastPos.end()) {
+        sKin2ShelfLastPos[actor] = actor->world.pos;
+        return;
+    }
+
+    if ((gPlayState->gameplayFrames & 1) != 0) {
+        return;
+    }
+
+    f32 dx = actor->world.pos.x - it->second.x;
+    f32 dy = actor->world.pos.y - it->second.y;
+    f32 dz = actor->world.pos.z - it->second.z;
+    if (((dx * dx) + (dy * dy) + (dz * dz)) > (2.0f * 2.0f)) {
+        it->second = actor->world.pos;
+        SendPacket_Kin2ShelfSync(actor);
+    }
+}
+
+void Anchor::SendPacket_Kin2ShelfSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    BgKin2Shelf* shelf = reinterpret_cast<BgKin2Shelf*>(actor);
+    nlohmann::json payload;
+    payload["type"] = KIN2_SHELF_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+    payload["pos"] = actor->world.pos;
+    payload["s6"] = shelf->unk_166;
+    payload["s7"] = shelf->unk_167;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_Kin2ShelfSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    Vec3f worldPos = payload.value("pos", Vec3f{ 0.0f, 0.0f, 0.0f });
+    s8 s6 = payload.value("s6", static_cast<s8>(0));
+    s8 s7 = payload.value("s7", static_cast<s8>(0));
+
+    Actor* actor = FindPropByHomePos(ACTORCAT_BG, ACTOR_BG_KIN2_SHELF, homePos);
+    if (actor != nullptr) {
+        BgKin2Shelf* shelf = reinterpret_cast<BgKin2Shelf*>(actor);
+        if (fabsf(shelf->dyna.pushForce) < 0.1f) {
+            actor->world.pos = worldPos;
+            shelf->unk_166 = s6;
+            shelf->unk_167 = s7;
+            sKin2ShelfLastPos[actor] = worldPos;
+        }
+    }
+}
+
+void Anchor::OnBgKin2FenceActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr ||
+        actor->id != ACTOR_BG_KIN2_FENCE) {
+        return;
+    }
+
+    BgKin2Fence* fence = reinterpret_cast<BgKin2Fence*>(actor);
+
+    // Host proactively ensures every partner in the Spider House has the exact same spiderHouseMaskOrder
+    if (IsHost()) {
+        for (auto& [clientId, client] : clients) {
+            if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+                if (sKin2FenceOrderSentToClients.insert(clientId).second) {
+                    SendPacket_Kin2FenceSync(actor, 0, fence->masksHit, -1);
+                }
+            } else {
+                sKin2FenceOrderSentToClients.erase(clientId);
+            }
+        }
+    }
+
+    u8& lastSeq = sKin2FenceLastHitSeq[actor];
+    if (fence->hitSeq != lastSeq) {
+        lastSeq = fence->hitSeq;
+        SendPacket_Kin2FenceSync(actor, 1, fence->masksHit, fence->lastHitMask);
+    }
+}
+
+void Anchor::SendPacket_Kin2FenceSync(Actor* actor, s8 mode, s8 masksHit, s8 hitMask) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = KIN2_FENCE_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["home"] = actor->home.pos;
+    payload["mode"] = mode;
+    payload["hits"] = masksHit;
+    payload["mask"] = hitMask;
+    if (IsHost()) {
+        nlohmann::json order = nlohmann::json::array();
+        for (int i = 0; i < 6; i++) {
+            order.push_back(gSaveContext.save.saveInfo.spiderHouseMaskOrder[i]);
+        }
+        payload["order"] = std::move(order);
+    }
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_Kin2FenceSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    if (!IsHost() && payload.contains("order") && payload["order"].is_array() && payload["order"].size() >= 6) {
+        for (int i = 0; i < 6; i++) {
+            gSaveContext.save.saveInfo.spiderHouseMaskOrder[i] = payload["order"][i].get<s8>();
+        }
+    }
+
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+    s8 mode = payload.value("mode", static_cast<s8>(0));
+    s8 masksHit = payload.value("hits", static_cast<s8>(0));
+    s8 hitMask = payload.value("mask", static_cast<s8>(-1));
+
+    Actor* actor = FindPropByHomePos(ACTORCAT_BG, ACTOR_BG_KIN2_FENCE, homePos);
+    if (actor == nullptr) {
+        return;
+    }
+
+    BgKin2Fence* fence = reinterpret_cast<BgKin2Fence*>(actor);
+    if (mode == 0) {
+        if (masksHit > fence->masksHit) {
+            fence->masksHit = masksHit;
+        }
+        if (masksHit > 5) {
+            fence->remoteOpen = 1;
+        }
+    } else if (mode == 1) {
+        fence->masksHit = masksHit;
+        if (masksHit > 0) {
+            Audio_PlaySfx(NA_SE_SY_TRE_BOX_APPEAR);
+            if (hitMask >= 0 && hitMask < 4) {
+                fence->remoteSparkleMask = hitMask;
+            }
+        } else {
+            Audio_PlaySfx(NA_SE_SY_ERROR);
+        }
+        if (masksHit > 5) {
+            fence->remoteOpen = 1;
+        }
+    }
+}
+
+void Anchor::OnSpiderwebActorUpdate(Actor* actor) {
+    if (!isConnected || !IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    if (actor->id == ACTOR_OBJ_SPIDERTENT) {
+        ObjSpidertent* tent = reinterpret_cast<ObjSpidertent*>(actor);
+        if (tent->remoteBurn == 0 && tent->burnTriggered != 0 && sSpiderwebBurned.insert(actor).second) {
+            SendPacket_SpiderwebSync(actor);
+        }
+    } else if (actor->id == ACTOR_BG_SPDWEB) {
+        BgSpdweb* web = reinterpret_cast<BgSpdweb*>(actor);
+        if (web->remoteBurn == 0 && web->burnTriggered != 0 && sSpiderwebBurned.insert(actor).second) {
+            SendPacket_SpiderwebSync(actor);
+        }
+    }
+}
+
+void Anchor::SendPacket_SpiderwebSync(Actor* actor) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr || actor == nullptr) {
+        return;
+    }
+
+    nlohmann::json payload;
+    payload["type"] = SPIDERWEB_SYNC;
+    payload["quiet"] = true;
+    payload["sceneId"] = gPlayState->sceneId;
+    payload["id"] = actor->id;
+    payload["home"] =
+        (actor->id == ACTOR_BG_SPDWEB) ? reinterpret_cast<BgSpdweb*>(actor)->origHomePos : actor->home.pos;
+
+    for (auto& [clientId, client] : clients) {
+        if (!client.self && client.online && client.isSaveLoaded && client.sceneId == gPlayState->sceneId) {
+            payload["targetClientId"] = clientId;
+            QueueOutgoingPacket(payload);
+        }
+    }
+}
+
+void Anchor::HandlePacket_SpiderwebSync(nlohmann::json payload) {
+    if (!IsSaveLoaded() || !roomState.syncItemsAndFlags || gPlayState == nullptr) {
+        return;
+    }
+
+    s16 sceneId = payload.value("sceneId", static_cast<s16>(SCENE_MAX));
+    if (sceneId != gPlayState->sceneId) {
+        return;
+    }
+
+    s16 actorId = payload.value("id", static_cast<s16>(0));
+    Vec3f homePos = payload.value("home", Vec3f{ 0.0f, 0.0f, 0.0f });
+
+    Actor* actor = FindPropByHomePos(ACTORCAT_BG, actorId, homePos);
+    if (actor == nullptr) {
+        return;
+    }
+
+    if (actorId == ACTOR_OBJ_SPIDERTENT) {
+        ObjSpidertent* tent = reinterpret_cast<ObjSpidertent*>(actor);
+        if (tent->remoteBurn == 0 && tent->burnTriggered == 0) {
+            tent->remoteBurn = 1;
+            sSpiderwebBurned.insert(actor);
+        }
+    } else if (actorId == ACTOR_BG_SPDWEB) {
+        BgSpdweb* web = reinterpret_cast<BgSpdweb*>(actor);
+        if (web->remoteBurn == 0 && web->burnTriggered == 0) {
+            web->remoteBurn = 1;
+            sSpiderwebBurned.insert(actor);
+        }
     }
 }

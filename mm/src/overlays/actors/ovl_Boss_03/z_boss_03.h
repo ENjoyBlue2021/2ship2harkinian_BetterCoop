@@ -102,6 +102,9 @@ typedef struct Boss03 {
     /* 0x570 */ f32 unk_570; // set but not used
     /* 0x574 */ UNK_TYPE1 unk_574[0x04];
     /* 0x578 */ f32 subCamFov;
+    u8 localStunSeq;
+    u8 remoteStun;
+    u8 remoteDamage;
 } Boss03; // size = 0x57C
  
 #define GYORG_PARAM_DEFAULT (0)

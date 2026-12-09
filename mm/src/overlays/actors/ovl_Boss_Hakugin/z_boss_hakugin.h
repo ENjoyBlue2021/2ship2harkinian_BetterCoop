@@ -173,6 +173,8 @@ typedef struct BossHakugin {
     /* 0x3734 */ Vec3f electricBallPos[GOHT_ELECTRIC_BALL_COUNT_MAX];
     /* 0x37AC */ Vec3f electricBallRot;
     /* 0x37B8 */ ColliderSphere electricBallCollider;
+    u8 isUnfrozen;
+    u8 remoteUnfreeze;
 } BossHakugin; // size = 0x3810
 
 #endif // Z_BOSS_HAKUGIN_H

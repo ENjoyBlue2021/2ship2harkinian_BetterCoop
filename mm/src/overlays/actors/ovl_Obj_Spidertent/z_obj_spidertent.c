@@ -622,6 +622,15 @@ void func_80B30808(ObjSpidertent* this, PlayState* play) {
     f32 phi_f20;
     s32 phi_s0 = false;
 
+    if ((this->remoteBurn != 0) || Flags_GetSwitch(play, OBJSPIDERTENT_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        Math_Vec3f_Copy(&sp70, &this->dyna.actor.world.pos);
+        this->burnTriggered = 1;
+        this->remoteBurn = 1;
+        func_80B30410(this, &sp70);
+        func_80B30AD4(this);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         Player* player = GET_PLAYER(play);
 
@@ -661,6 +670,7 @@ void func_80B30808(ObjSpidertent* this, PlayState* play) {
     }
 
     if (phi_s0) {
+        this->burnTriggered = 1;
         func_80B30410(this, &sp70);
         func_80B30A2C(this);
     } else {

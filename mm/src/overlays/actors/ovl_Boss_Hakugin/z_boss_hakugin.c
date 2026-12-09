@@ -625,6 +625,7 @@ void BossHakugin_Init(Actor* thisx, PlayState* play2) {
     if (CHECK_EVENTINF(EVENTINF_INTRO_CS_WATCHED_GOHT)) {
         SEQCMD_PLAY_SEQUENCE(SEQ_PLAYER_BGM_MAIN, 0, NA_BGM_BOSS | SEQ_FLAG_ASYNC);
         this->actor.world.pos.x = 0.0f;
+        this->isUnfrozen = 1;
         BossHakugin_SetupRun(this);
     } else if (CHECK_EVENTINF(EVENTINF_ENTR_CS_WATCHED_GOHT)) {
         this->iceAlpha = 255;
@@ -1627,9 +1628,11 @@ void BossHakugin_FrozenBeforeFight(BossHakugin* this, PlayState* play) {
         DECR(this->timer);
     }
 
-    if (GameInteractor_Should(VB_GOHT_UNFREEZE,
+    if (this->remoteUnfreeze ||
+        GameInteractor_Should(VB_GOHT_UNFREEZE,
                               (this->iceCollider.base.acFlags & AC_HIT) &&
                                   (this->iceCollider.elem.acHitElem->atDmgInfo.dmgFlags == DMG_FIRE_ARROW))) {
+        this->isUnfrozen = 1;
         this->iceCollider.base.atFlags &= ~AT_HIT;
         this->iceCollider.base.acFlags &= ~AC_HIT;
         this->iceCollider.base.ocFlags1 &= ~OC1_HIT;

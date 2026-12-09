@@ -1860,6 +1860,8 @@ struct StageState {
     DynaPolyActor dyna{};
     bool dynaRegistered = false;
     bool actorsSpawned = false;
+    bool isArenaStage = false;
+    bool exitingArena = false;
     LightInfo centerLightInfo{};
     LightNode* centerLightNode = nullptr;
 };
@@ -2415,14 +2417,17 @@ static void BossRushStage_Init(Actor* actor, PlayState* play) {
 
     ApplyBossRushLighting(play);
 
+    const bool isArena = BossRush::IsInArenaBattle();
+    st->isArenaStage = isArena;
+    st->exitingArena = false;
+    sArenaGraceTimer = 30;
+    sArenaVictoryTimer = 0;
+    sArenaVictoryShown = false;
+
     sStages[actor] = std::move(st);
 
-    if (BossRush::IsInHub()) {
+    if (!isArena) {
         Audio_PlayBgm_StorePrevBgm(NA_BGM_ASTRAL_OBSERVATORY);
-    } else if (BossRush::IsInArenaBattle()) {
-        sArenaGraceTimer = 30;
-        sArenaVictoryTimer = 0;
-        sArenaVictoryShown = false;
     }
 }
 
@@ -2443,7 +2448,7 @@ static void BossRushStage_Update(Actor* actor, PlayState* play) {
 
     if (!st->actorsSpawned) {
         st->actorsSpawned = true;
-        if (BossRush::IsInHub()) {
+        if (!st->isArenaStage) {
             const auto& encs = GetEncounters();
             for (const EncounterDef& enc : encs) {
                 s16 yaw = 0;
@@ -2453,7 +2458,7 @@ static void BossRushStage_Update(Actor* actor, PlayState* play) {
                             (s16)(kPedestalSentinelBaseParams + enc.id));
                 sSpawningPedestalEncounterId = -1;
             }
-        } else if (BossRush::IsInArenaBattle()) {
+        } else {
             const auto& encs = GetEncounters();
             if (sActiveEncounterId >= 0 && sActiveEncounterId < (int)encs.size()) {
                 SpawnArenaWave(play, encs[sActiveEncounterId]);
@@ -2461,7 +2466,8 @@ static void BossRushStage_Update(Actor* actor, PlayState* play) {
         }
     }
 
-    if (BossRush::IsInArenaBattle()) {
+    if (st->isArenaStage && BossRush::IsInArenaBattle() && !st->exitingArena &&
+        play->transitionTrigger == TRANS_TRIGGER_OFF) {
         if (sArenaGraceTimer > 0) {
             sArenaGraceTimer--;
             return;
@@ -2510,7 +2516,9 @@ static void BossRushStage_Update(Actor* actor, PlayState* play) {
             if (sArenaVictoryTimer > 0) {
                 sArenaVictoryTimer--;
             }
-            if (sArenaVictoryTimer == 0 || Message_GetState(&play->msgCtx) == TEXT_STATE_NONE) {
+            if (sArenaVictoryTimer == 0 ||
+                (sArenaVictoryTimer <= 90 && Message_GetState(&play->msgCtx) == TEXT_STATE_NONE)) {
+                st->exitingArena = true;
                 BossRush::EnterHub(false);
             }
         }
@@ -2518,15 +2526,21 @@ static void BossRushStage_Update(Actor* actor, PlayState* play) {
 }
 
 static void BossRushStage_Draw(Actor* actor, PlayState* play) {
+    auto it = sStages.find(actor);
+    if (it == sStages.end()) {
+        return;
+    }
+    StageState* st = it->second.get();
+
     EnsureBossRushAssets();
 
-    bool inHub = BossRush::IsInHub();
+    bool inHub = !st->isArenaStage;
     if (inHub) {
         u8 mask = ComputeUnlockMask();
         if (!sVisBuilt || !sVis.isHub || sVis.unlockMask != mask) {
             BuildHubVisuals(mask);
         }
-    } else if (BossRush::IsInArenaBattle()) {
+    } else {
         int q = 0;
         const auto& encs = GetEncounters();
         if (sActiveEncounterId >= 0 && sActiveEncounterId < (int)encs.size()) {
@@ -2535,8 +2549,6 @@ static void BossRushStage_Draw(Actor* actor, PlayState* play) {
         if (!sVisBuilt || sVis.isHub || sVis.arenaQuadrant != q) {
             BuildArenaVisuals(q);
         }
-    } else {
-        return;
     }
 
     const f32 time = (f32)play->gameplayFrames;
@@ -2856,6 +2868,9 @@ void EnterHub(bool broadcastCoop) {
     RestoreSavedTempleClearFlag();
     sMode = Mode::HUB;
     sActiveEncounterId = -1;
+    sArenaGraceTimer = 30;
+    sArenaVictoryTimer = 0;
+    sArenaVictoryShown = false;
 
     if (broadcastCoop && Anchor::Instance != nullptr && Anchor::Instance->isConnected) {
         Anchor::Instance->SendPacket_BossRushWarp("HUB", -1, fromScene);
@@ -2872,6 +2887,9 @@ void ReturnToTermina(bool broadcastCoop) {
     RestoreSavedTempleClearFlag();
     sMode = Mode::NONE;
     sActiveEncounterId = -1;
+    sArenaGraceTimer = 30;
+    sArenaVictoryTimer = 0;
+    sArenaVictoryShown = false;
 
     if (broadcastCoop && Anchor::Instance != nullptr && Anchor::Instance->isConnected) {
         Anchor::Instance->SendPacket_BossRushWarp("RETURN", -1, fromScene);
@@ -2926,6 +2944,9 @@ void StartEncounter(int encounterId, bool broadcastCoop) {
         gSaveContext.nextCutsceneIndex = 0;
         gSaveContext.nextTransitionType = TRANS_TYPE_FADE_BLACK_FAST;
     } else {
+        sArenaGraceTimer = 30;
+        sArenaVictoryTimer = 0;
+        sArenaVictoryShown = false;
         sMode = Mode::ARENA_BATTLE;
         WarpToGiantsChamber({ 0.0f, 4.0f, 280.0f }, (s16)0x8000);
     }

@@ -23,6 +23,7 @@ typedef struct ObjKibako2 {
     /* 0x1A8 */ ObjKibako2ActionFunc actionFunc;
     /* 0x1AC */ s8 unk_1AC;
     /* 0x1AD */ s8 skulltulaNoiseTimer;
+    u8 remoteBreak;
 } ObjKibako2; // size = 0x1B0
 
 #endif // Z_OBJ_KIBAKO2_H

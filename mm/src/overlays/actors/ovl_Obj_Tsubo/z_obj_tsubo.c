@@ -156,8 +156,10 @@ void ObjTsubo_SpawnGoldSkulltula(ObjTsubo* this, PlayState* play, s32 arg2) {
 
 void func_80927818(ObjTsubo* this, PlayState* play, s32 arg2) {
     if (OBJ_TSUBO_ZROT(&this->actor) == 1) {
+        this->specialTriggered = 1;
         ObjTsubo_SpawnBoes(this, play, arg2);
     } else if (OBJ_TSUBO_ZROT(&this->actor) == 2) {
+        this->specialTriggered = 1;
         ObjTsubo_SpawnGoldSkulltula(this, play, arg2);
     }
 }

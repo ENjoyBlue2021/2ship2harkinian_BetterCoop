@@ -191,6 +191,8 @@ void EnMkk_Destroy(Actor* thisx, PlayState* play) {
 }
 
 void func_80A4E0CC(EnMkk* this) {
+    this->isAwake = 1;
+    this->actor.colChkInfo.health = 1;
     this->alpha = 0;
     this->unk_14B |= 3;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
@@ -307,6 +309,7 @@ void func_80A4E60C(EnMkk* this, PlayState* play) {
 }
 
 void func_80A4E67C(EnMkk* this) {
+    this->actor.colChkInfo.health = 0;
     this->unk_14B |= 1;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->collider.base.acFlags &= ~AC_ON;
@@ -391,10 +394,18 @@ void func_80A4E84C(EnMkk* this) {
 }
 
 void func_80A4EBBC(EnMkk* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+    if (this->actionFunc == func_80A4E72C) {
+        this->remoteDie = 0;
+        return;
+    }
+    if ((this->remoteDie != 0) || (this->collider.base.acFlags & AC_HIT)) {
+        u8 wasRemote = this->remoteDie;
+        this->remoteDie = 0;
         this->collider.base.acFlags &= ~AC_HIT;
-        Actor_SetDropFlag(&this->actor, &this->collider.elem);
-        Enemy_StartFinishingBlow(play, &this->actor);
+        if (!wasRemote) {
+            Actor_SetDropFlag(&this->actor, &this->collider.elem);
+            Enemy_StartFinishingBlow(play, &this->actor);
+        }
         func_80A4E67C(this);
     }
 }
@@ -438,6 +449,8 @@ void EnMkk_Update(Actor* thisx, PlayState* play) {
 }
 
 void func_80A4EDF0(EnMkk* this) {
+    this->isAwake = 0;
+    this->actor.colChkInfo.health = 1;
     this->alpha = 0;
     this->unk_14B |= 3;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
@@ -449,6 +462,16 @@ void func_80A4EDF0(EnMkk* this) {
 }
 
 void func_80A4EE48(EnMkk* this, PlayState* play) {
+    if (this->remoteWake != 0) {
+        this->remoteWake = 0;
+        this->unk_14E = 0;
+        this->actor.update = EnMkk_Update;
+        this->actor.draw = EnMkk_Draw;
+        this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
+        func_80A4E0CC(this);
+        return;
+    }
+
     if (this->unk_14E > 0) {
         this->unk_14E--;
         if (this->unk_14E == 0) {

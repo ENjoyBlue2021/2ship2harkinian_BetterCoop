@@ -21,6 +21,7 @@ typedef struct ObjTaru {
     /* 0x1A8 */ ObjTaruActionFunc actionFunc;
     /* 0x1AC */ s8 unk_1AC;
     /* 0x1AD */ s8 unk_1AD;
+    u8 remoteBreak;
 } ObjTaru; // size = 0x1B0
 
 #endif // Z_OBJ_TARU_H

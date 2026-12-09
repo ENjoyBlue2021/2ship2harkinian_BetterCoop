@@ -25,6 +25,8 @@ typedef struct ObjSpidertent {
     /* 0x3C6 */ s8 unk_3C6;
     /* 0x3C7 */ s8 unk_3C7;
     /* 0x3C8 */ ObjSpidertentActionFunc actionFunc;
+    u8 burnTriggered;
+    u8 remoteBurn;
 } ObjSpidertent; // size = 0x3CC
 
 #endif // Z_OBJ_SPIDERTENT_H

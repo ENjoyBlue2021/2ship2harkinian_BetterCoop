@@ -29,6 +29,8 @@ typedef struct BgKin2Picture {
     /* 0x240 */ s8 cutsceneStarted;
     /* 0x241 */ s8 hasSpawnedDust;
     /* 0x242 */ s8 skulltulaNoiseTimer;
+    u8 fallTriggered;
+    u8 remoteFall;
 } BgKin2Picture; // size = 0x244
 
 #endif // Z_BG_KIN2_PICTURE_H

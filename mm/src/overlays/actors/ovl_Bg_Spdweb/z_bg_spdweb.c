@@ -145,6 +145,7 @@ void BgSpdweb_Init(Actor* thisx, PlayState* play) {
     BgSpdweb* this = (BgSpdweb*)thisx;
 
     Actor_ProcessInitChain(&this->dyna.actor, sInitChain);
+    Math_Vec3f_Copy(&this->origHomePos, &this->dyna.actor.home.pos);
     this->unk_161 = 0;
     this->switchFlag = BGSPDWEB_GET_SWITCH_FLAG(&this->dyna.actor);
     thisx->params &= 0xFF;
@@ -272,6 +273,13 @@ void func_809CE4C8(BgSpdweb* this, PlayState* play) {
     s16 sp3A;
     s32 i;
     f32 temp_f12;
+
+    if ((this->remoteBurn != 0) || Flags_GetSwitch(play, this->switchFlag)) {
+        this->burnTriggered = 1;
+        this->remoteBurn = 1;
+        func_809CE1D0(this, play);
+        return;
+    }
 
     sp40.x = this->dyna.actor.world.pos.x;
     sp40.y = this->dyna.actor.world.pos.y - 50.0f;
@@ -428,6 +436,13 @@ void func_809CEBC0(BgSpdweb* this, PlayState* play) {
     f32 sp30;
     f32 sp2C;
 
+    if ((this->remoteBurn != 0) || Flags_GetSwitch(play, this->switchFlag)) {
+        this->burnTriggered = 1;
+        this->remoteBurn = 1;
+        func_809CE1D0(this, play);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         for (i = 0; i < ARRAY_COUNT(this->colliderElements); i++) {
             trisElem = &this->collider.elements[i];
@@ -469,6 +484,7 @@ void func_809CEBC0(BgSpdweb* this, PlayState* play) {
 }
 
 void func_809CEE74(BgSpdweb* this) {
+    this->burnTriggered = 1;
     CutsceneManager_Queue(this->dyna.actor.csId);
     this->actionFunc = func_809CEEAC;
 }

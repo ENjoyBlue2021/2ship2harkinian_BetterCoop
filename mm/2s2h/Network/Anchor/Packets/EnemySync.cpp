@@ -15,6 +15,10 @@ extern "C" {
 #include "functions.h"
 #include "overlays/actors/ovl_En_Knight/z_en_knight.h"
 #include "overlays/actors/ovl_En_Ik/z_en_ik.h"
+#include "overlays/actors/ovl_Boss_Hakugin/z_boss_hakugin.h"
+#include "overlays/actors/ovl_Boss_03/z_boss_03.h"
+#include "overlays/actors/ovl_En_Mkk/z_en_mkk.h"
+#include "overlays/actors/ovl_En_Sw/z_en_sw.h"
 extern PlayState* gPlayState;
 }
 
@@ -48,6 +52,8 @@ struct SyncedEnemyState {
     bool dead = false;
     bool everAlive = false;
     u8 zeroHealthFrames = 0;
+    bool bossUnfrozen = false;
+    bool mkkAwake = false;
 };
 
 struct LocalEnemyTracker {
@@ -150,6 +156,10 @@ static bool IsSyncableEnemy(const Actor* actor) {
 }
 
 static std::string GetEnemySyncKey(const Actor* actor) {
+    if (actor->id == ACTOR_EN_SW && ENSW_GET_3(actor) != 0) {
+        return "SW:" + std::to_string(ENSW_GET_3FC(actor));
+    }
+
     int16_t listIdx = GetActorListIndex(actor);
     if (listIdx >= 0) {
         return "L:" + std::to_string(actor->id) + ":" + std::to_string( (int)actor->room ) + ":" +
@@ -439,6 +449,12 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
         }
         // On Host: update enemy AI distance/yaw toward the nearest co-op player for next frame
         UpdateEnemyTargetNearestCoopPlayer(actor, gPlayState);
+        if (actor->id == ACTOR_EN_MKK) {
+            EnMkk* mkk = reinterpret_cast<EnMkk*>(actor);
+            if (mkk->isAwake == 0 && mkk->unk_14E == 0 && actor->xzDistToPlayer < mkk->unk_178) {
+                mkk->remoteWake = 1;
+            }
+        }
         return;
     }
 
@@ -454,6 +470,13 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
     }
 
     if (IsBossActor(actor)) {
+        if (actor->id == ACTOR_BOSS_HAKUGIN) {
+            BossHakugin* goht = reinterpret_cast<BossHakugin*>(actor);
+            if (synced.bossUnfrozen && goht->isUnfrozen == 0) {
+                goht->remoteUnfreeze = 1;
+            }
+        }
+
         bool ignoreLowerPhaseHealth =
             (actor->id == ACTOR_BOSS_07) && ((s16)actor->colChkInfo.health - (s16)synced.health > 16);
         if (!ignoreLowerPhaseHealth && synced.everAlive && synced.health < actor->colChkInfo.health) {
@@ -470,7 +493,12 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
         }
         synced.zeroHealthFrames = 0;
 
-        if (IsFreeMovingBossActorId(actor->id) && !Play_InCsMode(gPlayState) && synced.health > 0 &&
+        bool gohtStillFrozen =
+            (actor->id == ACTOR_BOSS_HAKUGIN) &&
+            (reinterpret_cast<BossHakugin*>(actor)->isUnfrozen == 0 ||
+             reinterpret_cast<BossHakugin*>(actor)->iceAlpha > 0);
+
+        if (IsFreeMovingBossActorId(actor->id) && !gohtStillFrozen && !Play_InCsMode(gPlayState) && synced.health > 0 &&
             (gPlayState->gameplayFrames - synced.lastUpdatedFrame) <= 45) {
             f32 dx = synced.targetPos.x - actor->world.pos.x;
             f32 dy = synced.targetPos.y - actor->world.pos.y;
@@ -493,7 +521,42 @@ void Anchor::OnEnemyActorUpdate(Actor* actor) {
         return;
     }
 
+    if (actor->id == ACTOR_EN_MKK) {
+        EnMkk* mkk = reinterpret_cast<EnMkk*>(actor);
+        if (synced.mkkAwake && mkk->isAwake == 0) {
+            mkk->remoteWake = 1;
+        }
+        if (mkk->isAwake == 0) {
+            return;
+        }
+        if (synced.dead) {
+            if (mkk->unk_14B & 8) {
+                mkk->remoteDie = 1;
+                synced.dead = false;
+                return;
+            }
+            if (actor->colChkInfo.health > 0) {
+                mkk->remoteDie = 1;
+                return;
+            }
+            return;
+        }
+    }
+
     if (synced.dead) {
+        if (actor->id == ACTOR_EN_SW && ENSW_GET_3(actor) != 0) {
+            s32 chestFlag = ENSW_GET_3FC(actor);
+            if (chestFlag >= 0 && chestFlag < 0x20 && Flags_GetTreasure(gPlayState, chestFlag)) {
+                Actor_Kill(actor);
+                return;
+            }
+            if (actor->colChkInfo.health > 0) {
+                actor->colChkInfo.health = 0;
+                StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 10);
+            }
+            return;
+        }
+
         Vec3f effPos = actor->world.pos;
         effPos.y += 20.0f;
         Vec3f effVel = { 0.0f, 0.0f, 0.0f };
@@ -648,6 +711,11 @@ void Anchor::SendPacket_EnemyUpdate() {
                 e["hp"] = (u8)std::max<s16>(0, actor->colChkInfo.health);
                 e["np"] = (actor->parent == nullptr);
                 e["c"] = actor->category;
+                if (actor->id == ACTOR_BOSS_HAKUGIN) {
+                    e["uf"] = reinterpret_cast<BossHakugin*>(actor)->isUnfrozen;
+                } else if (actor->id == ACTOR_EN_MKK) {
+                    e["aw"] = reinterpret_cast<EnMkk*>(actor)->isAwake;
+                }
                 enemiesJson.push_back(std::move(e));
             }
             actor = actor->next;
@@ -708,6 +776,8 @@ void Anchor::HandlePacket_EnemyUpdate(nlohmann::json payload) {
             state.targetWorldRot = e["wr"].get<Vec3s>();
         }
         state.health = e.value("hp", (u8)0);
+        state.bossUnfrozen = e.value("uf", 0) != 0;
+        state.mkkAwake = e.value("aw", 0) != 0;
         state.lastUpdatedFrame = gPlayState->gameplayFrames;
 
         if (state.health > 0) {
@@ -864,6 +934,22 @@ void Anchor::HandlePacket_EnemyDamage(nlohmann::json payload) {
 
     Actor_PlaySfx(actor, NA_SE_IT_SWORD_STRIKE);
 
+    if (actor->id == ACTOR_BOSS_03 && actor->params != GYORG_PARAM_SEAWEED) {
+        actor->colChkInfo.health = newHealth;
+        tracker.pendingHealth = newHealth;
+        tracker.lastHealth = newHealth;
+        reinterpret_cast<Boss03*>(actor)->remoteDamage = 1;
+        return;
+    }
+
+    if (actor->id == ACTOR_EN_MKK && newHealth == 0) {
+        actor->colChkInfo.health = 0;
+        tracker.pendingHealth = 0;
+        tracker.lastHealth = 0;
+        reinterpret_cast<EnMkk*>(actor)->remoteDie = 1;
+        return;
+    }
+
     if (shouldStimulate) {
         // Stimulate the enemy's AC collider so its native state machine reacts to the hit (knockback, stun, or death!)
         StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, damage);
@@ -925,6 +1011,8 @@ void Anchor::HandlePacket_EnemyKill(nlohmann::json payload) {
         if (actor->id == ACTOR_EN_KNIGHT) {
             sSentKnightDie.insert(actor);
             reinterpret_cast<EnKnight*>(actor)->remoteDie = 1;
+        } else if (actor->id == ACTOR_EN_MKK) {
+            reinterpret_cast<EnMkk*>(actor)->remoteDie = 1;
         } else {
             actor->colChkInfo.health = 0;
             StimulateEnemyAcColliders(gPlayState, actor, 0x00000100, 99);

@@ -29,6 +29,8 @@ typedef struct ObjTsubo {
     /* 0x199 */ s8 objectSlot;
     /* 0x19A */ s8 unk_19A;
     /* 0x19B */ u8 unk_19B;
+    u8 specialTriggered;
+    u8 remoteBreak;
 } ObjTsubo; // size = 0x19C
 
 typedef enum {

@@ -155,6 +155,9 @@ void BgKin2Fence_Init(Actor* thisx, PlayState* play) {
         Collider_UpdateSpheres(i, &this->collider);
     }
 
+    this->lastHitMask = -1;
+    this->remoteSparkleMask = -1;
+
     if (Flags_GetSwitch(play, BG_KIN2_FENCE_GET_SWITCH_FLAG(&this->dyna.actor))) {
         BgKin2Fence_SetupDoNothing(this);
         return;
@@ -178,6 +181,17 @@ void BgKin2Fence_HandleMaskCode(BgKin2Fence* this, PlayState* play) {
     s32 hitMask;
     s32 nextMask;
 
+    if (this->remoteSparkleMask >= 0 && this->remoteSparkleMask < 4) {
+        BgKin2Fence_SpawnEyeSparkles(this, play, this->remoteSparkleMask);
+        this->remoteSparkleMask = -1;
+    }
+
+    if ((this->remoteOpen != 0) || Flags_GetSwitch(play, BG_KIN2_FENCE_GET_SWITCH_FLAG(&this->dyna.actor))) {
+        this->remoteOpen = 0;
+        BgKin2Fence_SetupRaiseFence(this);
+        return;
+    }
+
     if (this->collider.base.acFlags & AC_HIT) {
         hitMask = BgKin2Fence_CheckHitMask(this);
         if (hitMask >= 0) {
@@ -190,6 +204,8 @@ void BgKin2Fence_HandleMaskCode(BgKin2Fence* this, PlayState* play) {
                 Audio_PlaySfx(NA_SE_SY_ERROR);
                 this->masksHit = 0;
             }
+            this->lastHitMask = (s8)hitMask;
+            this->hitSeq++;
         }
         this->collider.base.acFlags &= ~AC_HIT;
         this->cooldownTimer = 5;

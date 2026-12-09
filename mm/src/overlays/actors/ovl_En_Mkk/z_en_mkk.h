@@ -27,6 +27,9 @@ typedef struct EnMkk {
     /* 0x16C */ Vec3f unk_16C;
     /* 0x178 */ f32 unk_178;
     /* 0x17C */ ColliderSphere collider;
+    u8 isAwake;
+    u8 remoteWake;
+    u8 remoteDie;
 } EnMkk; // size = 0x1D4
 
 #endif // Z_EN_MKK_H

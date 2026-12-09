@@ -1907,6 +1907,7 @@ void Boss03_UpdateCollision(Boss03* this, PlayState* play) {
 
                 if (this->actionFunc != stunnedActionFunc) {
                     Boss03_SetupStunned(this, play);
+                    this->localStunSeq++;
                     Boss03_PlayUnderwaterSfx(&this->actor.projectedPos, NA_SE_EN_KONB_DAMAGE_OLD);
 
                     if (&this->actor == player->actor.parent) {
@@ -1967,6 +1968,26 @@ void Boss03_Update(Actor* thisx, PlayState* play2) {
         Boss03_PlayUnderwaterSfx(&D_809E9848, NA_SE_EN_KONB_DEAD_OLD);
         Boss03_PlayUnderwaterSfx(&D_809E9848, NA_SE_EN_KONB_DEAD2_OLD);
         Boss03_SetupDeathCutscene(this, play);
+    }
+
+    if (this->remoteStun != 0) {
+        this->remoteStun = 0;
+        if ((this->actionFunc != Boss03_Stunned) && (this->actionFunc != Boss03_DeathCutscene) &&
+            (this->actionFunc != Boss03_Damaged) && (this->actionFunc != Boss03_IntroCutscene)) {
+            Boss03_SetupStunned(this, play);
+            Boss03_PlayUnderwaterSfx(&this->actor.projectedPos, NA_SE_EN_KONB_DAMAGE_OLD);
+        }
+    }
+
+    if (this->remoteDamage != 0) {
+        this->remoteDamage = 0;
+        if ((this->actionFunc != Boss03_DeathCutscene) && (this->actionFunc != Boss03_Damaged) &&
+            ((s8)this->actor.colChkInfo.health > 0)) {
+            this->unk_25C = 15;
+            this->unk_25E = 15;
+            Boss03_SetupDamaged(this, play);
+            Boss03_PlayUnderwaterSfx(&this->actor.projectedPos, NA_SE_EN_KONB_DAMAGE_OLD);
+        }
     }
 
     if (!D_809E9842 && (player->actor.world.pos.y < (PLATFORM_HEIGHT + 5.0f))) {

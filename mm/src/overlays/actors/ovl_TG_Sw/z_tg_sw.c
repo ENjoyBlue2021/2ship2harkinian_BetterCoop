@@ -36,6 +36,11 @@ void TGSw_Idle(TGSw* this, PlayState* play) {
     f32 scaledAbsoluteRotY;
     PlayerImpactType playerImpactType;
 
+    if (this->remoteTrigger != 0) {
+        this->actionFunc = TGSw_Die;
+        return;
+    }
+
     if (play->actorCtx.playerImpact.timer != 0) {
         scaledAbsoluteRotY = ABS_ALT(this->actor.world.rot.y) * 4.0f;
         scaledAbsoluteRotZ = ABS_ALT(this->actor.world.rot.z) * 4.0f;
